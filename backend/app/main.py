@@ -14,9 +14,18 @@ from fastapi import FastAPI
 from app.api.health import router as health_router
 from app.core.config import ALLOWED_LOOPBACK_HOST, Settings, load_settings
 from app.core.paths import ensure_dirs, resolve_paths
+from app.core.permissions import PermissionPolicy
 from app.core.process_lock import ProcessLock, ProcessLockError
 from app.db.connection import DatabaseError, DatabaseManager
 from app.db.migrations import apply_migrations
+from app.security.file_permissions import enforce_private_permissions
+from app.security.http_security import (
+    HostValidationMiddleware,
+    LocalOnlyMiddleware,
+    SecurityHeadersMiddleware,
+    StrictCORSMiddleware,
+)
+from app.security.linux_keyring import LinuxKeyringSecretStore
 
 logger = logging.getLogger("adminia.startup")
 
@@ -32,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             data_dir_override=resolved_settings.data_dir,
         )
         ensure_dirs(paths)
+        enforce_private_permissions(paths)
 
         lock = ProcessLock(paths.lock_file)
         lock.acquire()
@@ -40,12 +50,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             db_manager.initialize()
             with db_manager.connection() as conn:
                 migration_result = apply_migrations(conn)
+            enforce_private_permissions(paths)
 
             application.state.settings = resolved_settings
             application.state.paths = paths
             application.state.process_lock = lock
             application.state.db_manager = db_manager
             application.state.schema_version = migration_result.current_version
+            application.state.permission_policy = PermissionPolicy()
+            application.state.secret_store = LinuxKeyringSecretStore(
+                service_name=resolved_settings.app_name
+            )
             application.state.started_at = time.monotonic()
             logger.info(
                 "AdminIA backend démarré sur http://%s:%s (mode=%s, schema=%s)",
@@ -69,7 +84,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = resolved_settings
+    application.state.permission_policy = PermissionPolicy()
+    application.state.secret_store = LinuxKeyringSecretStore(
+        service_name=resolved_settings.app_name
+    )
     application.state.started_at = time.monotonic()
+
+    # Ordre d'exécution effectif (le dernier ajouté est le plus externe) :
+    # LocalOnly -> HostValidation -> StrictCORS -> SecurityHeaders -> routes.
+    application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(
+        StrictCORSMiddleware,
+        allowed_origins=resolved_settings.cors_allowed_origins,
+    )
+    application.add_middleware(
+        HostValidationMiddleware,
+        allowed_hosts=resolved_settings.allowed_hosts,
+    )
+    application.add_middleware(LocalOnlyMiddleware)
+
     application.include_router(health_router)
     return application
 
@@ -106,7 +139,7 @@ def main() -> None:
             log_level=settings.log_level.lower(),
             proxy_headers=False,
         )
-    except (ProcessLockError, DatabaseError) as exc:
+    except (ProcessLockError, DatabaseError, PermissionError) as exc:
         print(str(exc), file=sys.stderr)
         raise SystemExit(1) from exc
 

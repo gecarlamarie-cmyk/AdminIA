@@ -1,15 +1,16 @@
-# AdminIA — Backend local (socles `L1.2` et `L1.3`)
+# AdminIA — Backend local (socles `L1.2`, `L1.3` et `L1.4`)
 
 Backend unique Python / FastAPI d’AdminIA, exécuté **localement sur Linux** et lié strictement à **`127.0.0.1`**.
 
-> **Périmètre actuel (`L1.2` + `L1.3`)** : socle technique (FastAPI, Uvicorn, configuration typée, chemins Linux XDG, verrouillage d’instance unique, route technique `GET /api/v1/health`) et persistance locale SQLite (bibliothèque standard `sqlite3`, mode WAL, `PRAGMA foreign_keys = ON`, migrations versionnées vérifiées par SHA-256).
-> **Hors `L1.3`** : pas de tables métier prématurées, pas d’ORM, pas de `SecretStore`/Keyring ni middleware `Host`/`CORS` (`L1.4`), pas de journalisation JSON redactée (`L1.5`), pas de sauvegarde (`L1.6`), aucune IA/OpenRouter, aucune connexion Google.
+> **Périmètre actuel (`L1.2` + `L1.3` + `L1.4`)** : socle FastAPI/Uvicorn local, chemins XDG, verrou d’instance unique, route `GET /api/v1/health`, persistance SQLite WAL/`foreign_keys=ON` avec migrations SHA-256, `SecretStore` adossé au Keyring Linux (*fail-closed*), moteur central de permissions (refus par défaut), validation `Host`, CORS strict, accès local uniquement et vérification des permissions fichiers (`0o700`/`0o600`).
+> **Hors `L1.4`** : pas de journalisation JSON redactée (`L1.5`), pas de sauvegarde (`L1.6`), pas d’OAuth, pas de Gmail/Calendar, pas d’OpenRouter ni de fonctionnalités métier.
 
 ---
 
 ## Prérequis (Linux)
 
-- Python **3.11+** avec module `venv`, `pip` et `sqlite3` (bibliothèque standard).
+- Python **3.11+** avec `venv`, `pip` et `sqlite3` (bibliothèque standard).
+- Un trousseau **Keyring Linux** compatible (`SecretService` / `libsecret` / `KWallet`) est requis pour toute opération manipulant un secret (aucun repli en clair).
 
 ## Installation locale
 
@@ -33,6 +34,8 @@ Toutes les variables sont optionnelles et validées au démarrage par Pydantic S
 | `ADMINIA_ENVIRONMENT` | `local` | `local` ou `test` |
 | `ADMINIA_HOST` | `127.0.0.1` | **Strictement `127.0.0.1`** (toute autre valeur est refusée) |
 | `ADMINIA_PORT` | `8000` | Entier entre `1` et `65535` |
+| `ADMINIA_ALLOWED_HOSTS` | `["127.0.0.1","localhost"]` | Liste non vide d’hôtes de bouclage uniquement |
+| `ADMINIA_CORS_ALLOWED_ORIGINS` | `["http://127.0.0.1:3000","http://localhost:3000"]` | Origines locales exactes `http://`/`https://` uniquement (jamais `*`) |
 | `ADMINIA_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 | `ADMINIA_DATA_DIR` | *(vide)* | Chemin absolu optionnel surchargeant les répertoires XDG (ex. tests isolés) |
 
@@ -69,6 +72,22 @@ python -c "from app.core.config import load_settings; from app.core.paths import
 ```
 
 *(Au démarrage normal du backend, le contexte `lifespan` FastAPI exécute automatiquement l’initialisation SQLite et les migrations, puis ferme proprement les connexions à l’arrêt.)*
+
+## Sécurité, permissions et Keyring (`L1.4`)
+
+- **Coffre de secrets** (`app/security/secret_store.py`, `app/security/linux_keyring.py`) :
+  - Interface abstraite `SecretStore` (`get_secret`, `set_secret`, `delete_secret`, `exists`).
+  - Backend Linux Keyring strictement filtré par liste blanche (`SecretService`, `KWallet`, `libsecret`) ; tout backend `fail`, `null` ou en clair est refusé.
+  - Comportement *fail-closed* : si le Keyring est absent, verrouillé ou en erreur, l’opération échoue explicitement (`SecretStoreUnavailableError`) sans aucun repli vers SQLite, un fichier ou l’environnement.
+- **Permissions applicatives** (`app/core/permissions.py`) :
+  - Liste blanche immuable, refus par défaut pour toute action inconnue, interdiction stricte des actions sensibles hors MVP même après approbation, et refus automatique en cas d’erreur interne d’évaluation.
+- **Protection HTTP locale** (`app/security/http_security.py`) :
+  - `LocalOnlyMiddleware` : refuse toute IP cliente non-loopback (`403`).
+  - `HostValidationMiddleware` : rejette les en-têtes `Host` manquants, multiples, malformés ou non autorisés (`403`).
+  - `StrictCORSMiddleware` : liste blanche d’origines exactes locales uniquement, jamais `*`, rejet `403` des origines étrangères.
+  - `SecurityHeadersMiddleware` : `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`.
+- **Permissions fichiers** (`app/security/file_permissions.py`) :
+  - Audit et durcissement au démarrage (`0o700` répertoires, `0o600` fichiers sensibles), rejet des liens symboliques et des propriétaires étrangers.
 
 ## Lancement
 

@@ -44,7 +44,11 @@ def test_health_endpoint_via_lifespan_and_asgi_client(test_settings: Settings) -
     from fastapi.testclient import TestClient
 
     application = create_app(test_settings)
-    with TestClient(application) as client:
+    with TestClient(
+        application,
+        base_url="http://127.0.0.1:8000",
+        client=("127.0.0.1", 50000),
+    ) as client:
         response = client.get("/api/v1/health")
         assert response.status_code == 200
         payload = response.json()
@@ -54,6 +58,8 @@ def test_health_endpoint_via_lifespan_and_asgi_client(test_settings: Settings) -
         assert payload["environment"] == "test"
         assert isinstance(payload["uptime_seconds"], float)
         assert payload["uptime_seconds"] >= 0.0
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["cache-control"] == "no-store"
         # Aucun chemin interne ni secret divulgué.
         assert str(test_settings.data_dir) not in response.text
         assert application.state.process_lock.is_held
@@ -79,7 +85,11 @@ def test_app_startup_refuses_second_concurrent_instance(test_settings: Settings)
     try:
         application = create_app(test_settings)
         with pytest.raises(ProcessLockError):
-            with TestClient(application):
+            with TestClient(
+                application,
+                base_url="http://127.0.0.1:8000",
+                client=("127.0.0.1", 50000),
+            ):
                 pass
     finally:
         external_lock.release()
@@ -111,6 +121,22 @@ def test_uvicorn_real_start_loopback_health_and_graceful_sigterm(tmp_path: Path)
         body = resp.json()
         assert body["status"] == "ok"
         assert body["host"] == "127.0.0.1"
+
+        # Vérifier le rejet réel d'un Host forgé et d'une origine CORS tierce.
+        bad_host = httpx.get(
+            f"http://127.0.0.1:{port}/api/v1/health",
+            headers={"Host": "evil.example"},
+            timeout=2.0,
+        )
+        assert bad_host.status_code == 403
+
+        bad_origin = httpx.get(
+            f"http://127.0.0.1:{port}/api/v1/health",
+            headers={"Origin": "https://evil.example"},
+            timeout=2.0,
+        )
+        assert bad_origin.status_code == 403
+        assert "access-control-allow-origin" not in bad_origin.headers
 
         # Vérifier qu'aucun serveur ne s'est ouvert avec une seconde instance.
         proc2 = subprocess.run(

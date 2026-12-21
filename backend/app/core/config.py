@@ -10,8 +10,14 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app import __version__
+from app.security.http_security import LOOPBACK_HOSTS, normalize_origin
 
 ALLOWED_LOOPBACK_HOST = "127.0.0.1"
+DEFAULT_ALLOWED_HOSTS: tuple[str, ...] = ("127.0.0.1", "localhost")
+DEFAULT_CORS_ALLOWED_ORIGINS: tuple[str, ...] = (
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+)
 _SAFE_APP_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
 
 
@@ -44,6 +50,14 @@ class Settings(BaseSettings):
         le=65535,
         description="Port TCP local.",
     )
+    allowed_hosts: tuple[str, ...] = Field(
+        default=DEFAULT_ALLOWED_HOSTS,
+        description="En-têtes Host locaux autorisés (protection DNS rebinding).",
+    )
+    cors_allowed_origins: tuple[str, ...] = Field(
+        default=DEFAULT_CORS_ALLOWED_ORIGINS,
+        description="Origines CORS locales explicitement autorisées (jamais '*').",
+    )
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO",
         description="Niveau de journalisation.",
@@ -70,6 +84,44 @@ class Settings(BaseSettings):
                 f"Exposition réseau refusée : host doit être strictement '{ALLOWED_LOOPBACK_HOST}'."
             )
         return value
+
+    @field_validator("allowed_hosts")
+    @classmethod
+    def validate_allowed_hosts(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        if not values:
+            raise ValueError("allowed_hosts ne peut pas être vide.")
+        normalized: list[str] = []
+        for entry in values:
+            host = entry.strip().lower()
+            if host not in LOOPBACK_HOSTS:
+                raise ValueError(
+                    f"Hôte non local interdit dans allowed_hosts : {entry!r} "
+                    "(uniquement '127.0.0.1' ou 'localhost')."
+                )
+            if host not in normalized:
+                normalized.append(host)
+        return tuple(normalized)
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def validate_cors_allowed_origins(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        if not values:
+            raise ValueError("cors_allowed_origins ne peut pas être vide.")
+        normalized: list[str] = []
+        for entry in values:
+            origin = normalize_origin(entry)
+            if origin is None:
+                raise ValueError(f"Origine CORS invalide ou wildcard interdit : {entry!r}.")
+            # Extrait le hostname pour garantir que seule la boucle locale est autorisée.
+            host_part = origin.split("://", 1)[1].split(":", 1)[0].lower()
+            if host_part not in LOOPBACK_HOSTS:
+                raise ValueError(
+                    f"Origine CORS non locale interdite : {entry!r} "
+                    "(uniquement 127.0.0.1 ou localhost)."
+                )
+            if origin not in normalized:
+                normalized.append(origin)
+        return tuple(normalized)
 
     @field_validator("data_dir")
     @classmethod

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "adminia-backend"
 version = "0.1.0"
-description = "Backend local sécurisé Python/FastAPI pour AdminIA (socle L1.2-L1.3)."
+description = "Backend local sécurisé Python/FastAPI pour AdminIA (socle L1.2-L1.4)."
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115,<1.0",
@@ -13,6 +13,7 @@ dependencies = [
     "pydantic>=2.8,<3.0",
     "pydantic-settings>=2.4,<3.0",
     "platformdirs>=4.2,<5.0",
+    "keyring>=25.0,<26.0",
 ]
 
 [project.optional-dependencies]
@@ -38,6 +39,8 @@ addopts = "-v --strict-markers"
 markers = [
     "T01: Migrations et intégrité SQLite WAL/foreign_keys (docs/08_STRATEGIE_DE_TESTS.md)",
     "T03: Verrouillage de processus unique (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T24: Sécurité réseau locale 127.0.0.1, Host et CORS (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T25: Keyring Linux fail-closed et absence de secret en clair (docs/08_STRATEGIE_DE_TESTS.md)",
 ]
 
 [tool.coverage.run]
