@@ -11,7 +11,7 @@
 
 | ID | Exigence fonctionnelle | Composant responsable | Données concernées (SQLite / local) | Permissions requises | Tests nécessaires | Jalon |
 |----|----------------------|----------------------|--------------------------------------|---------------------|-------------------|-------|
-| **EF-01** | Interface conversationnelle | `api/chat.py`, UI locale (H-01) | `conversations`, `messages`, `missions` | Authentification session locale | `T-11`, `T-24` | J4, J6 |
+| **EF-01** | Interface conversationnelle | `api/chat.py`, frontend React 19 / Vite / TS (`H-01` validée) | `conversations`, `messages`, `missions` | Authentification session locale | `T-11`, `T-24` | J4, J6 |
 | **EF-02** | Orchestrateur central | `orchestrator/engine.py`, `router.py`, `tool_registry.py` | `missions`, `mission_steps`, `tool_executions`, `audit_events` | `core/permissions.py` (allowlist dynamique) | `T-12`, `T-14`, `T-23` | J4 |
 | **EF-03** | Gestion des tâches | `services/task_service.py`, `api/tasks.py` | `tasks`, `entity_links`, `audit_events` | `task.read`, `task.write_manual` (ou `task.create_from_ai` via validation) | `T-04`, `T-15` | J2 |
 | **EF-04** | Moteur interne de rappels (indépendant IA) | `services/reminder_service.py`, `reminder_worker.py` | `reminders`, `notifications`, `audit_events` | `reminder.read`, `reminder.write_manual` (ou `reminder.create_from_ai` via validation) | `T-06`, `T-07`, `T-08`, `T-09` | J2 |

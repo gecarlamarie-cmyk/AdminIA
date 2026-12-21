@@ -1,7 +1,7 @@
 # 07 — Sécurité et permissions
 
-> **Statut du document** : Finalisé pour validation (Phase de conception uniquement)
-> **Version** : 1.0.0
+> **Statut du document** : Figé pour le jalon `J0` (en attente de validation explicite avant `L1`)
+> **Version** : 1.1.0
 > **Date** : 21 décembre 2026
 > **État du développement** : Non démarré (en attente de validation explicite)
 
@@ -79,8 +79,9 @@ AdminIA impose une séparation architecturale stricte entre quatre concepts qui 
 ### 3.4 Vol de jetons OAuth (et clés API)
 - **Scénario** : exposition des jetons Google ou clés IA via un fichier en clair, le dépôt Git, les logs ou le frontend.
 - **Mesures** :
-  - **Zéro secret** dans SQLite, dans `config.json`, dans les logs, dans le dépôt Git ou dans le navigateur/frontend.
-  - Stockage des jetons OAuth et clés API dans le coffre de secrets local (`SecretStore`, cf. H-03 : keyring OS en priorité).
+  - **Zéro secret** dans SQLite, dans `config.json`, dans les logs, dans le dépôt Git ou dans le navigateur/frontend React.
+  - Stockage des jetons OAuth et clés API (y compris OpenRouter dès `L4`) via l'abstraction `SecretStore` adossée au **Keyring Linux** (`H-03` validée, `ADR-011`).
+  - **Comportement fail-closed obligatoire** : si le Keyring Linux est indisponible, verrouillé ou retourne une erreur, aucune opération lisant/écrivant un secret n'est exécutée et **aucun repli automatique en clair** (ni fichier non chiffré ni SQLite) n'est autorisé.
   - Flux OAuth 2.0 Desktop avec **PKCE (S256)** et paramètre `state` aléatoire vérifié contre CSRF.
   - Scopes minimaux en lecture seule (`gmail.readonly`, `calendar.readonly`) : même en cas de compromission, aucune modification ou envoi n'est possible via ce jeton.
   - Révocation explicite auprès de Google + purge locale lors de la déconnexion.
@@ -89,9 +90,10 @@ AdminIA impose une séparation architecturale stricte entre quatre concepts qui 
 ### 3.5 Exposition réseau
 - **Scénario** : un autre appareil du réseau local (Wi-Fi public) ou une page web malveillante ouverte dans le navigateur accède à l'API locale d'AdminIA.
 - **Mesures** :
-  - Écoute strictement restreinte à l'interface de bouclage **`127.0.0.1`** (jamais `0.0.0.0`).
+  - **Backend unique Python/FastAPI** (aucune coexistence avec Express) ; écoute strictement restreinte à l'interface de bouclage **`127.0.0.1`** (jamais `0.0.0.0`).
+  - Le frontend local React/Vite ne porte aucune logique métier sensible ni aucun secret ; en usage local il communique uniquement en HTTP local vers `127.0.0.1`.
   - Politique **CORS stricte** : seule l'origine locale exacte de l'interface AdminIA est autorisée (jamais `*`).
-  - Protection **CSRF / DNS rebinding** : vérification stricte de l'en-tête `Host` (`127.0.0.1` / `localhost` uniquement) et jeton de session local aléatoire généré au démarrage (ou cookie `SameSite=Strict`, `HttpOnly` selon l'option UI retenue).
+  - Protection **CSRF / DNS rebinding** : vérification stricte de l'en-tête `Host` (`127.0.0.1` / `localhost` uniquement) et jeton de session local aléatoire généré au démarrage (ou cookie `SameSite=Strict`, `HttpOnly` selon le contrat retenu entre React et FastAPI).
   - Validation des URLs personnalisées du fournisseur IA (protection **SSRF** : `https://` obligatoire pour les hôtes distants, loopback autorisé uniquement pour modèles locaux explicites).
   - Aucun port ouvert automatiquement via UPnP ou tunnel externe.
 

@@ -66,7 +66,7 @@ schema_migrations
 |---------|------|-------------|-------------|
 | `id` | TEXT | PK | UUID |
 | `name` | TEXT | NOT NULL | Libellé utilisateur (ex. « Modèle local », « Fournisseur principal ») |
-| `provider_type` | TEXT | NOT NULL | Enum : `openai_compatible`, `gemini`, `anthropic`, `ollama_local` |
+| `provider_type` | TEXT | NOT NULL | Enum : `openrouter`, `openai_compatible`, `gemini`, `anthropic`, `ollama_local` |
 | `model_name` | TEXT | NOT NULL | Identifiant du modèle |
 | `base_url` | TEXT | NULL | Endpoint personnalisé (strictement validé HTTPS ou loopback) |
 | `api_key_ref` | TEXT | NULL | Référence symbolique vers `SecretStore` (jamais la clé brute) |

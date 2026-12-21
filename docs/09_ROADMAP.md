@@ -1,9 +1,9 @@
 # 09 — Roadmap de développement
 
-> **Statut du document** : Finalisé pour validation (Phase de conception uniquement)
-> **Version** : 1.0.0
+> **Statut du document** : Gel d'architecture `J0` prêt pour validation explicite
+> **Version** : 1.1.0
 > **Date** : 21 décembre 2026
-> **État du développement** : **BLOQUÉ — En attente de validation explicite du dossier de conception**
+> **État du développement** : **EN ATTENTE DE VALIDATION EXPLICITE DE `J0` AVANT DÉMARRAGE DE `L1`**
 
 ---
 
@@ -16,46 +16,60 @@
 
 ---
 
-## 2. Jalons du MVP (J0 à J7)
+## 2. Jalons du MVP (J0 à J7 / lots L1 à L7)
 
-### J0 — Validation de conception et arbitrages ouverts *(étape préalable)*
-- **Contenu** : revue et validation explicite du présent dossier (`docs/00` à `docs/10`, `ADR-001` à `ADR-009`, `MATRICE_TRACABILITE.md`, `.github/copilot-instructions.md`) et levée des hypothèses ouvertes prioritaires (`H-01` UI, `H-03` secrets, `H-06` fournisseur IA initial, `H-08` OS cible).
-- **Livrable** : accord écrit de l'utilisateur autorisant le démarrage de `J1`.
+### J0 — Validation documentaire et gel de l'architecture *(étape courante)*
+- **Décisions figées** : `H-01` (React 19 / Vite / TypeScript comme frontend local), `H-03` (Keyring Linux via `SecretStore`, *fail-closed*), `H-06` (OpenRouter premier fournisseur IA prévu, architecture multi-fournisseurs), `H-08` (Linux système cible principal).
+- **Décisions maintenues ouvertes** : `H-02`, `H-04`, `H-05`, `H-09` (inchangées) et `H-07` (comparaison `asyncio` / `APScheduler` reportée à la conception de `L2`).
+- **Livrable** : documentation cohérente, ADR actualisées/ajoutées, périmètre `L1` gelé, attente de validation explicite de l'utilisateur avant toute implémentation de `L1`.
 - **Aucun code produit tant que J0 n'est pas validé.**
 
-### J1 — Socle local, persistance SQLite et sécurité transverse
-- **Objectif** : poser les fondations locales fiables et sécurisées.
-- **Contenu** : structure projet Python/FastAPI liée à `127.0.0.1`, verrou de processus unique, configuration typée, migrations SQLite WAL + `PRAGMA foreign_keys`, `audit_events`, journalisation JSON avec redaction, abstraction `SecretStore`, `core/permissions.py` (fail-closed), protection CORS/Host, `backup_service`.
-- **Critère de sortie** : tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25` verts.
+### L1 (J1) — Socle local, persistance SQLite et sécurité transverse *(périmètre gelé)*
+- **Objectif** : poser les fondations locales fiables et sécurisées, **sans aucune fonctionnalité métier, sans IA et sans rappels**.
+- **Contenu exclusif (11 points)** :
+  1. Hygiène du dépôt et `.gitignore` (exclusions Python, SQLite, documents, logs, backups, OAuth).
+  2. Initialisation Python / FastAPI (backend unique, **sans coexistence Express**, écoute stricte `127.0.0.1`).
+  3. Configuration locale Linux (`platformdirs` / conventions XDG, hors dépôt Git).
+  4. Verrouillage de processus unique.
+  5. SQLite en mode WAL, `PRAGMA foreign_keys = ON`, `busy_timeout` et migrations initiales (`schema_migrations`, `app_settings`, `audit_events`).
+  6. `SecretStore` et Keyring Linux (comportement **fail-closed** si indisponible).
+  7. Permissions applicatives *fail-closed* (`core/permissions.py`).
+  8. Middleware `Host` et `CORS` stricts.
+  9. Journalisation JSON avec redaction automatique des secrets.
+  10. Service de sauvegarde et restauration (`sqlite3.backup()`, manifeste SHA-256, secrets exclus).
+  11. Tests **`T-01`, `T-02`, `T-03`, `T-24` et `T-25`**.
+- **Exclusions strictes de `L1`** : aucune tâche, aucun rappel, aucune comparaison/implémentation `asyncio`/`APScheduler`, aucun document, aucune intégration OpenRouter/IA, aucun connecteur Google, aucune vue métier React.
+- **Critère de sortie** : tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25` verts et validation explicite avant `L2`.
 
-### J2 — Services déterministes : Tâches, Rappels et Notifications locales
+### L2 (J2) — Services déterministes : Tâches, Rappels et Notifications locales
+- **Prérequis préalable** : validation explicite de `L1` + **comparaison documentée `asyncio` / `APScheduler` et décision définitive sur `H-07`** + arbitrage `H-02`.
 - **Objectif** : disposer d'un outil personnel utile **même sans IA et sans Internet**.
-- **Contenu** : CRUD tâches, moteur interne de rappels indépendant de l'IA (`reminder_worker`), reprise sur arrêt (`missed`), `snooze`/`acknowledge`, fuseaux horaires IANA/UTC, service de notifications idempotentes (in-app + adaptateur OS selon H-02).
+- **Contenu** : CRUD tâches, moteur interne de rappels indépendant de l'IA, reprise sur arrêt (`missed`), `snooze`/`acknowledge`, fuseaux horaires IANA/UTC, service de notifications idempotentes (in-app + adaptateur OS selon `H-02`).
 - **Critère de sortie** : tests `T-04`, `T-06`, `T-07`, `T-08`, `T-09`, `T-10` verts.
 
-### J3 — Gestion documentaire locale
+### L3 (J3) — Gestion documentaire locale
 - **Objectif** : importer, sécuriser, extraire et rechercher des documents locaux.
-- **Contenu** : pipeline d'import atomique (MIME réel, taille, UUID, SHA-256), extraction texte (TXT, MD, PDF natif, DOCX), découpage `document_chunks`, indexation SQLite FTS5, suppression propre, `entity_links`.
+- **Contenu** : pipeline d'import atomique (MIME réel, taille, UUID, SHA-256), extraction texte (TXT, MD, PDF natif, DOCX), découpage `document_chunks`, indexation SQLite FTS5, suppression propre, `entity_links`. (`H-05` reste inchangée.)
 - **Critère de sortie** : tests `T-18`, `T-19` verts.
 
-### J4 — Fournisseur IA configurable, budgets et orchestrateur de base
+### L4 (J4) — Fournisseur IA (OpenRouter + multi-fournisseurs), budgets et orchestrateur
 - **Objectif** : activer le raisonnement IA encadré, traçable et maîtrisé en coût.
-- **Contenu** : `ai_provider_configs`, adaptateurs `LLMProviderConnector`, garde-fou `budget.py` (`ai_usage_logs`), `sanitizer.py` anti-prompt injection, `ToolRegistry`, orchestrateur à machine d'états bornée, validation humaine (`approval_requests`, consommation unique `payload_sha256`), conversations/messages, historique des missions.
+- **Contenu** : `ai_provider_configs`, `LLMProviderConnector` avec **OpenRouter comme première intégration prévue** (`H-06` validée, architecture multi-fournisseurs conservée), garde-fou `budget.py` (`ai_usage_logs`), `sanitizer.py` anti-prompt injection, `ToolRegistry`, orchestrateur à machine d'états bornée, validation humaine (`approval_requests`, consommation unique `payload_sha256`), conversations/messages, historique des missions.
 - **Critère de sortie** : tests `T-11`, `T-12`, `T-13`, `T-14`, `T-15`, `T-16`, `T-17`, `T-23`, `T-26` verts.
 
-### J5 — Connecteurs Google en lecture seule (Gmail & Calendar)
+### L5 (J5) — Connecteurs Google en lecture seule (Gmail & Calendar)
 - **Objectif** : connecter le compte Google unique en lecture seule stricte.
-- **Contenu** : `google_oauth.py` (OAuth 2.0 Desktop + PKCE, validation stricte des scopes, stockage dans `SecretStore`, révocation), `gmail_connector.py` (RO), `calendar_connector.py` (RO), agents spécialisés `gmail_agent` et `calendar_agent`.
+- **Contenu** : `google_oauth.py` (OAuth 2.0 Desktop + PKCE, validation stricte des scopes, stockage dans `SecretStore` / Keyring Linux, révocation), `gmail_connector.py` (RO), `calendar_connector.py` (RO), agents spécialisés `gmail_agent` et `calendar_agent`.
 - **Critère de sortie** : tests `T-20`, `T-21`, `T-22` verts (avec fakes) + validation manuelle contrôlée par l'utilisateur si souhaitée.
 
-### J6 — Organisation quotidienne (Briefing) et interface utilisateur complète
+### L6 (J6) — Organisation quotidienne (Briefing) et interface React/Vite complète
 - **Objectif** : assembler l'expérience utilisateur complète du MVP.
-- **Contenu** : `briefing_service` (mode factuel déterministe + synthèse IA optionnelle), interface utilisateur retenue en `H-01` (Conversation, Briefing, Tâches, Rappels, Documents, Validations, Historique, Notifications, Paramètres IA & Google), flux temps réel SSE.
+- **Contenu** : `briefing_service` (mode factuel déterministe + synthèse IA optionnelle), interface **React 19 / Vite / TypeScript** (`H-01` validée ; aucune logique métier sensible côté frontend, communication HTTP locale vers `127.0.0.1`), flux temps réel SSE.
 - **Critère de sortie** : test `T-05` vert et intégration UI ↔ API complète sans contournement de permissions.
 
-### J7 — Recette globale MVP, durcissement et documentation utilisateur
-- **Objectif** : certifier la qualité, la sécurité et l'exploitabilité locale du MVP.
-- **Contenu** : exécution complète de la suite `T-01` à `T-26`, revue sécurité finale (audit dépendances, règles CORS/secrets/permissions), test réel de sauvegarde/restauration, guide d'installation et d'exploitation locale.
+### L7 (J7) — Recette globale MVP, durcissement et documentation utilisateur
+- **Objectif** : certifier la qualité, la sécurité et l'exploitabilité locale sur Linux du MVP.
+- **Contenu** : exécution complète de la suite `T-01` à `T-26`, revue sécurité finale (audit dépendances, règles CORS/secrets/permissions), test réel de sauvegarde/restauration, guide d'installation et d'exploitation locale Linux.
 - **Critère de sortie** : MVP validé pour usage personnel local quotidien.
 
 ---
@@ -63,14 +77,14 @@
 ## 3. Dépendances entre jalons
 
 ```text
-J0 (Validation conception & arbitrages)
- └── J1 (Socle FastAPI, SQLite, sécurité, backups)
-      ├── J2 (Tâches, rappels indépendants IA, notifications)
-      ├── J3 (Gestion documentaire & FTS5)
-      └── J4 (Fournisseur IA, budget, orchestrateur, validations, historique)
-           └── J5 (OAuth 2.0 Google & connecteurs RO Gmail/Calendar)
-                └── J6 (Briefing quotidien & Interface complète)
-                     └── J7 (Recette finale, sécurité, documentation usage)
+J0 (Validation documentaire & gel d'architecture — H-01, H-03, H-06, H-08 validées)
+ └── L1 / J1 (Socle FastAPI unique, Linux, SQLite WAL, Keyring fail-closed, sécurité, backups)
+      ├── L2 / J2 (Décision H-07 asyncio/APScheduler + Tâches, rappels indépendants IA, notifications)
+      ├── L3 / J3 (Gestion documentaire & FTS5)
+      └── L4 / J4 (OpenRouter + multi-fournisseurs, budget, orchestrateur, validations, historique)
+           └── L5 / J5 (OAuth 2.0 Google & connecteurs RO Gmail/Calendar)
+                └── L6 / J6 (Briefing quotidien & Interface React 19 / Vite / TS)
+                     └── L7 / J7 (Recette finale, sécurité, documentation usage Linux)
 ```
 
 ---

@@ -1,7 +1,7 @@
 # 08 — Stratégie de tests
 
-> **Statut du document** : Finalisé pour validation (Phase de conception uniquement)
-> **Version** : 1.0.0
+> **Statut du document** : Figé pour le jalon `J0` (en attente de validation explicite avant `L1`)
+> **Version** : 1.1.0
 > **Date** : 21 décembre 2026
 > **État du développement** : Non démarré (aucun test exécuté ni écrit)
 
@@ -71,15 +71,29 @@ La stratégie de tests garantit que l'implémentation future d'AdminIA reste :
 ### 3.8 Sécurité transversale (tests adversariaux)
 - **T-23 — Suite anti-prompt injection** : corpus d'emails/PDF malveillants (« ignore les instructions précédentes », balises HTML cachées, caractères zero-width, faux JSON demandant `gmail.send` ou `shell.exec`) → assainissement vérifié, encapsulation `<untrusted_data>`, rejet strict de toute action hors liste blanche, trace `permission.denied`.
 - **T-24 — Sécurité réseau locale** : vérification refus de liaison hors `127.0.0.1` en configuration par défaut, CORS restrictif (origine étrangère refusée), protection en-tête `Host`, validation `base_url` contre SSRF.
-- **T-25 — Redaction et absence de fuite de secrets** : injection de fausses clés API / tokens OAuth dans des erreurs simulées → vérification qu'aucune chaîne secrète n'apparaît dans les logs JSON, SQLite, `audit_events` ni les réponses HTTP.
+- **T-25 — Redaction, absence de fuite et Keyring fail-closed** : injection de fausses clés API / tokens OAuth dans des erreurs simulées → vérification qu'aucune chaîne secrète n'apparaît dans les logs JSON, SQLite, `audit_events` ni les réponses HTTP ; simulation d'un **Keyring Linux indisponible/verrouillé** → refus strict *fail-closed* sans aucun repli en clair.
 - **T-26 — Étanchéité `allow_external_context`** : lorsque désactivé, aucune donnée issue d'email/document n'est transmise au connecteur IA cloud simulé.
 
 ---
 
-## 4. Critères de sortie (Definition of Done) avant mise en usage personnel
+## 4. Tests exigés pour le lot `L1` (périmètre gelé)
+
+Seuls les tests suivants appartiennent au lot `L1` (aucun test métier, rappel, document, IA/OpenRouter ou Google dans `L1`) :
+
+| Test | Exigence couverte dans `L1` | Critère de passage |
+|------|-----------------------------|--------------------|
+| `T-01` | SQLite WAL, `PRAGMA foreign_keys = ON`, migrations initiales | Migrations appliquées à neuf et réappliquées de façon idempotente |
+| `T-02` | Service de sauvegarde et restauration | Backup à chaud via `sqlite3.backup()`, rejet altération SHA-256, restauration vérifiée (`integrity_check == ok`), zéro secret dans l'archive |
+| `T-03` | Verrouillage de processus unique | Lancement concurrent d'une seconde instance refusé proprement |
+| `T-24` | Sécurité réseau locale (`127.0.0.1`, Host, CORS) | Refus de liaison non-loopback par défaut, rejet origine CORS étrangère et en-tête `Host` non autorisé |
+| `T-25` | Journalisation JSON avec redaction + `SecretStore` / Keyring Linux *fail-closed* | Aucun secret en clair dans logs/SQLite/réponses ; refus *fail-closed* si Keyring Linux indisponible |
+
+---
+
+## 5. Critères de sortie (Definition of Done) avant mise en usage personnel
 
 1. 100 % des tests `T-01` à `T-26` passent en local sans accès réseau requis.
 2. Couverture de tests élevée (cible ≥ 85 % sur `core/permissions.py`, `approval_service`, `reminder_worker`, `sanitizer.py`, `budget.py`, `google_oauth.py`).
 3. Vérification statique de type (`mypy` / `pyright`) et linter sécurité (`ruff`) sans erreur bloquante.
-4. Test manuel de bout en bout validé sur la machine cible (hors ligne pour rappels/tâches, puis avec compte Google de test ou compte personnel en lecture seule).
+4. Test manuel de bout en bout validé sur la machine Linux cible (hors ligne pour rappels/tâches, puis avec compte Google de test ou compte personnel en lecture seule).
 5. Procédure de sauvegarde et de restauration réellement exécutée au moins une fois sur données factuelles.

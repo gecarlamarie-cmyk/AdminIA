@@ -139,7 +139,7 @@ Chaque exigence dispose d'un identifiant unique (`EF-xx` pour les exigences fonc
 ### EF-12 — Configuration du fournisseur IA
 - **Description** : Permettre à l'utilisateur de choisir et paramétrer son fournisseur IA (fournisseur, modèle, endpoint éventuel si modèle local, plafonds de jetons/coût quotidien et par mission, activation/désactivation de la transmission de certains contextes) et de tester la connectivité.
 - **Critères d'acceptation** :
-  - Aucune clé API n'est stockée en clair dans SQLite ni dans les logs ; elles sont conservées dans le coffre de secrets local ou variable d'environnement locale (cf. hypothèse ouverte H-03).
+  - Aucune clé API n'est stockée en clair dans SQLite ni dans les logs ; elles sont conservées via l'abstraction `SecretStore` adossée au **Keyring Linux** (comportement *fail-closed* si indisponible, cf. `H-03` validée / `ADR-011`).
   - Les fonctionnalités déterministes (tâches manuelles, rappels, historique, recherche locale de documents) restent opérationnelles même sans fournisseur IA configuré.
   - Un mode « test de connexion » envoie un prompt minimal non sensible.
 - **Priorité** : Indispensable (P0).
@@ -159,22 +159,22 @@ Chaque exigence dispose d'un identifiant unique (`EF-xx` pour les exigences fonc
 | **ENF-07** | Maintenabilité | Code typé (Python `typing` / Pydantic), architecture modulaire découplée, couverture de tests automatisés conforme à [08 — Stratégie de tests](./08_STRATEGIE_DE_TESTS.md). |
 | **ENF-08** | Performance locale | Réponses locales (tâches, rappels, historique, recherche FTS) visées < 300 ms en usage courant sur un poste personnel standard. Les appels IA et Google sont asynchrones et non bloquants. |
 | **ENF-09** | Observabilité locale | Journaux structurés JSON locaux avec rotation de fichiers et masquage automatique des secrets (redaction). |
-| **ENF-10** | Compatibilité OS | Conception compatible en priorité avec les postes personnels modernes (Windows 10/11, macOS, Linux) via abstraction des chemins et des notifications. (Cible OS prioritaire à confirmer en H-08). |
+| **ENF-10** | Compatibilité OS | **Linux** est le système cible principal validé (`H-08`) ; les chemins locaux suivent les conventions XDG/Linux via abstraction afin de préserver la portabilité ultérieure. |
 
 ---
 
-## 5. Hypothèses encore ouvertes (non validées)
+## 5. Décisions d'arbitrage J0 et hypothèses encore ouvertes
 
-| ID | Sujet | Options envisagées | Statut |
+| ID | Sujet | Décision / Options | Statut |
 |----|-------|-------------------|--------|
-| **H-01** | Technologie d'interface utilisateur (frontend) | Application web locale servie sur `127.0.0.1` (ex. React/Vite ou HTMX/templates Jinja) | Ouverte |
+| **H-01** | Technologie d'interface utilisateur (frontend) | **React 19 / Vite / TypeScript** conservé comme frontend local (aucune logique métier sensible dans le frontend ; cf. [ADR-010](./adr/ADR-010-frontend-react-vite-typescript.md)) | **Validée (J0)** |
 | **H-02** | Mécanisme de notifications système OS | Abstraction permettant `plyer` / `desktop-notifier` / API natives OS avec repli obligatoire vers le centre in-app | Ouverte |
-| **H-03** | Coffre de secrets local | Keyring OS (`keyring` Python) en priorité ; repli éventuel fichier chiffré par mot de passe maître | Ouverte |
+| **H-03** | Coffre de secrets local | Abstraction `SecretStore` avec **Keyring Linux** comme implémentation principale ; comportement **fail-closed** si le Keyring est indisponible (cf. [ADR-011](./adr/ADR-011-coffre-secrets-keyring-linux.md)) | **Validée (J0)** |
 | **H-04** | Chiffrement au repos de SQLite et des documents | SQLite standard protégé par permissions OS (simple) vs SQLCipher + chiffrement applicatif AES-GCM | Ouverte |
 | **H-05** | OCR pour PDF scannés et images | Non requis au MVP (PDF natifs uniquement) vs OCR local optionnel (ex. Tesseract) | Ouverte |
-| **H-06** | Fournisseur IA initial par défaut | Adaptateur cloud (Gemini / OpenAI / Anthropic) vs local (Ollama) ; le choix reste configurable par l'utilisateur | Ouverte |
-| **H-07** | Ordonnanceur interne de rappels | Boucle asynchrone Python persistée en SQLite (recommandée pour sobriété) vs bibliothèque APScheduler | Ouverte |
-| **H-08** | Système d'exploitation principal de l'utilisateur | Windows, macOS ou Linux (détermine les détails d'installation et de démarrage automatique local) | Ouverte |
+| **H-06** | Fournisseur IA initial par défaut | **OpenRouter** comme premier fournisseur IA prévu, derrière l'architecture multi-fournisseurs `LLMProviderConnector` (aucune intégration IA en `L1` ; cf. [ADR-006](./adr/ADR-006-fournisseur-ia-configurable.md)) | **Validée (J0)** |
+| **H-07** | Ordonnanceur interne de rappels | Comparaison `asyncio` (boucle asynchrone persistée en SQLite) / `APScheduler` avant décision définitive | Ouverte — décision reportée à la conception de `L2` |
+| **H-08** | Système d'exploitation principal de l'utilisateur | **Linux** retenu comme système cible principal | **Validée (J0)** |
 | **H-09** | Packaging local final | Script de lancement Python/uv vs binaire desktop / Tauri en phase ultérieure | Ouverte |
 
 ---

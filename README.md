@@ -1,7 +1,7 @@
 # AdminIA
 
-> **Statut actuel : Conception finalisée — Aucune implémentation démarrée.**
-> Ce dépôt contient exclusivement le dossier de conception fonctionnelle et technique d'AdminIA. Le développement (assisté par GitHub Copilot Agent) ne commencera qu'après **validation explicite** de l'utilisateur (jalon `J0`).
+> **Statut actuel : Jalon `J0` (gel d'architecture) — En attente de validation explicite avant le démarrage de `L1`.**
+> Aucun backend Python/FastAPI ni aucune fonctionnalité métier n'est encore implémentée. Le développement du lot **`L1`** uniquement (assisté par GitHub Copilot Agent) ne commencera qu'après **validation explicite** de l'utilisateur.
 
 ---
 
@@ -25,14 +25,17 @@
 | Messagerie | Google Gmail (lecture seule au MVP) |
 | Calendrier | Google Calendar (lecture seule au MVP) |
 | Rappels | Moteur interne AdminIA, déterministe et indépendant de l'IA |
-| Déploiement | Ordinateur local uniquement (`127.0.0.1`) |
-| Backend | Python avec FastAPI |
-| Persistance | SQLite local (WAL, FTS5) — sans PostgreSQL prématuré |
+| Déploiement | Ordinateur local **Linux** uniquement (`127.0.0.1`, `H-08`) |
+| Frontend | **React 19 / Vite / TypeScript** local, sans logique métier sensible (`H-01`) |
+| Backend | **Python avec FastAPI** (backend unique, **sans coexistence Express**) |
+| Persistance | SQLite local (WAL, `foreign_keys = ON`, migrations versionnées, FTS5) — sans PostgreSQL prématuré |
+| Secrets | Abstraction `SecretStore` + **Keyring Linux** (*fail-closed* si indisponible, `H-03`) |
 | Orchestrateur | Moteur Python interne à machine d'états — sans LangGraph prématuré |
 | Autonomie | Autonomie strictement supervisée par l'utilisateur |
 | Documents | Gestion documentaire locale intégrée |
-| IA | Fournisseur IA configurable derrière une abstraction dédiée |
-| Développement futur | GitHub Copilot Agent (après validation explicite de `J0`) |
+| IA | Architecture multi-fournisseurs, **OpenRouter** comme 1re intégration prévue (`H-06`, hors `L1`) |
+| Rappels | Moteur indépendant de l'IA ; comparaison `asyncio` / `APScheduler` reportée à `L2` (`H-07`) |
+| Développement futur | GitHub Copilot Agent (lot `L1` uniquement après validation explicite de `J0`) |
 
 ---
 
@@ -78,16 +81,16 @@
 | [docs/09_ROADMAP.md](./docs/09_ROADMAP.md) | Jalons `J0` à `J7` et horizons post-MVP |
 | [docs/10_CONNECTEURS_GOOGLE.md](./docs/10_CONNECTEURS_GOOGLE.md) | OAuth 2.0 Desktop + PKCE, scopes RO stricts, gestion des jetons, API Gmail & Calendar |
 | [docs/MATRICE_TRACABILITE.md](./docs/MATRICE_TRACABILITE.md) | Traçabilité Exigences ↔ Composants ↔ Données ↔ Permissions ↔ Tests ↔ Jalons |
-| [docs/adr/README.md](./docs/adr/README.md) | Décisions d'architecture (`ADR-001` à `ADR-009`) |
-| [.github/copilot-instructions.md](./.github/copilot-instructions.md) | Règles impératives et prompts de développement par jalon pour GitHub Copilot Agent |
+| [docs/adr/README.md](./docs/adr/README.md) | Décisions d'architecture (`ADR-001` à `ADR-011`) |
+| [.github/copilot-instructions.md](./.github/copilot-instructions.md) | Règles impératives et prompts par lot pour GitHub Copilot Agent (`L1` seul autorisable après validation `J0`) |
 
 ---
 
 ## Utilisation du dépôt
 
 Avant toute phase de développement :
-1. Relire le dossier de conception et arbitrer les hypothèses ouvertes listées dans [`docs/01_CAHIER_DES_CHARGES.md`](./docs/01_CAHIER_DES_CHARGES.md) (notamment `H-01` interface utilisateur, `H-03` coffre de secrets, `H-06` fournisseur IA initial, `H-08` OS cible).
-2. Donner une **validation explicite** pour autoriser le démarrage du jalon `J1`.
+1. Vérifier le dossier `J0` figé (`H-01`, `H-03`, `H-06`, `H-08` validées ; `H-02`, `H-04`, `H-05`, `H-09` inchangées ; `H-07` comparaison `asyncio` / `APScheduler` reportée à la conception de `L2`).
+2. Donner une **validation explicite de `J0`** pour autoriser exclusivement le démarrage du lot **`L1`** (socle local, `.gitignore`, FastAPI unique, SQLite WAL, Keyring Linux *fail-closed*, permissions, Host/CORS, logs redacted, sauvegardes, tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25`).
 3. Respecter les instructions et portes de validation définies dans [`.github/copilot-instructions.md`](./.github/copilot-instructions.md).
 
 > **Note sécurité** : ne jamais commiter de clés API, jetons OAuth, fichiers `credentials.json`, bases SQLite locales ou documents personnels dans ce dépôt.

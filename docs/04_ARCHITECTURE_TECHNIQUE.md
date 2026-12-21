@@ -1,32 +1,32 @@
 # 04 — Architecture technique
 
-> **Statut du document** : Finalisé pour validation (Phase de conception uniquement)
-> **Version** : 1.0.0
+> **Statut du document** : Architecture cible figée pour le jalon `J0` (en attente de validation explicite avant `L1`)
+> **Version** : 1.1.0
 > **Date** : 21 décembre 2026
-> **État du développement** : Non démarré (en attente de validation explicite)
+> **État du développement** : Non démarré (aucun code applicatif créé)
 
 ---
 
 ## 1. Principes et décisions techniques
 
-### 1.1 Décisions validées (fermes)
-- **Déploiement local mono-poste** : processus exécuté sur l'ordinateur de l'utilisateur, lié strictement à `127.0.0.1` (cf. [ADR-001](./adr/ADR-001-deploiement-local-mono-utilisateur.md)).
-- **Backend Python avec FastAPI** : API REST locale asynchrone typée avec Pydantic v2 (cf. [ADR-002](./adr/ADR-002-backend-python-fastapi.md)).
-- **Persistance locale SQLite** : base embarquée fichier unique avec mode WAL, contraintes d'intégrité et recherche plein texte FTS5 — **sans PostgreSQL prématuré** (cf. [ADR-003](./adr/ADR-003-persistance-locale-sqlite.md)).
+### 1.1 Décisions validées et gelées (`J0`)
+- **Déploiement local mono-poste sur Linux (`H-08`)** : processus exécuté sur l'ordinateur Linux de l'utilisateur, lié strictement à `127.0.0.1` (cf. [ADR-001](./adr/ADR-001-deploiement-local-mono-utilisateur.md)).
+- **Frontend local React 19 / Vite / TypeScript (`H-01`)** : interface locale conservée dans `src/`, **sans aucune logique métier sensible ni secret dans le frontend** (cf. [ADR-010](./adr/ADR-010-frontend-react-vite-typescript.md)).
+- **Backend unique Python avec FastAPI** : API REST locale asynchrone typée avec Pydantic v2, **sans aucune coexistence avec Express** (cf. [ADR-002](./adr/ADR-002-backend-python-fastapi.md)). Les dépendances Node serveur héritées du gabarit (`express`, `@types/express`, `dotenv`, `@google/genai`) ne doivent pas être utilisées pour le backend.
+- **Persistance locale SQLite** : base embarquée fichier unique en mode **WAL**, `PRAGMA foreign_keys = ON`, migrations versionnées, sauvegardes vérifiables et recherche plein texte FTS5 — **sans PostgreSQL prématuré** (cf. [ADR-003](./adr/ADR-003-persistance-locale-sqlite.md)).
+- **Secrets via `SecretStore` et Keyring Linux (`H-03`)** : abstraction `SecretStore`, **Keyring Linux** comme implémentation principale, **aucun secret en clair** dans SQLite, les logs ou Git, et comportement strictement **fail-closed** si le Keyring est indisponible (cf. [ADR-011](./adr/ADR-011-coffre-secrets-keyring-linux.md)).
 - **Orchestrateur Python interne** : machine d'états explicite légère et déterministe — **sans LangGraph prématuré** (cf. [ADR-004](./adr/ADR-004-orchestrateur-python-interne.md)).
-- **Abstraction des connecteurs et fournisseur IA configurable** (cf. [ADR-006](./adr/ADR-006-fournisseur-ia-configurable.md), [ADR-007](./adr/ADR-007-connecteurs-google-oauth-lecture-seule.md)).
-- **Moteur de rappels interne indépendant de l'IA** (cf. [ADR-008](./adr/ADR-008-moteur-rappels-independant-ia.md)).
+- **IA multi-fournisseurs avec OpenRouter en premier fournisseur prévu (`H-06`)** : derrière `LLMProviderConnector` (**aucune intégration IA dans `L1`** ; cf. [ADR-006](./adr/ADR-006-fournisseur-ia-configurable.md)).
+- **Connecteurs Google en lecture seule** (cf. [ADR-007](./adr/ADR-007-connecteurs-google-oauth-lecture-seule.md)).
+- **Moteur de rappels interne indépendant de l'IA** (cf. [ADR-008](./adr/ADR-008-moteur-rappels-independant-ia.md)) — **aucune implémentation de rappels dans `L1`**.
 - **Gestion documentaire locale** (cf. [ADR-009](./adr/ADR-009-gestion-documentaire-locale.md)).
 
-### 1.2 Options techniques envisagées (non figées — à valider avant implémentation)
-- **Interface utilisateur (H-01)** :
-  - *Option A (recommandée)* : Frontend web léger (React + TypeScript + Vite) compilé et servi en local par FastAPI (ou via proxy local en dev) pour une ergonomie conversationnelle riche et un suivi temps réel (SSE).
-  - *Option B* : Interface serveur légère (templates Jinja2 + HTMX) si l'on souhaite une stack 100 % Python sans outillage Node.js.
-  - *Note* : quel que soit le choix retenu, l'API FastAPI reste strictement découplée de la couche de présentation.
-- **Bibliothèque de notifications OS (H-02)** : adaptateur abstrait permettant de brancher une implémentation native (ex. `desktop-notifier` / `plyer` / notification système) avec repli garanti vers le centre in-app.
-- **Coffre de secrets local (H-03)** : `keyring` OS en option prioritaire ; repli à arbitrer si un environnement sans keyring est utilisé.
-- **Chiffrement au repos (H-04)** : SQLite standard avec permissions OS strictes (`0600` / ACL utilisateur) vs SQLCipher + chiffrement applicatif des documents.
-- **Ordonnanceur de rappels (H-07)** : boucle asynchrone `asyncio` dédiée dans le processus FastAPI (interrogation SQLite toutes les 5–15 secondes) vs `APScheduler`. La boucle `asyncio` persistée en SQLite est préférée pour sa sobriété et son absence d'état caché.
+### 1.2 Options techniques encore ouvertes (non figées)
+- **Bibliothèque de notifications OS (`H-02`)** : inchangée (abstraction permettant `plyer` / `desktop-notifier` / API natives OS avec repli garanti vers le centre in-app).
+- **Chiffrement au repos (`H-04`)** : inchangée (SQLite standard avec permissions OS strictes vs SQLCipher + chiffrement applicatif AES-GCM).
+- **OCR pour PDF scannés (`H-05`)** : inchangée (non requis au MVP vs OCR local optionnel).
+- **Ordonnanceur interne de rappels (`H-07`)** : **comparaison `asyncio` / `APScheduler` à conduire avant décision définitive à la conception de `L2`**. Aucune implémentation de rappels dans `L1`.
+- **Packaging local final (`H-09`)** : inchangée (script de lancement Python/uv vs binaire desktop / Tauri en phase ultérieure).
 
 ---
 
@@ -52,7 +52,7 @@ adminia/ (arborescence cible indicative — non créée à ce stade)
 │   ├── core/                    # Socle transverse
 │   │   ├── permissions.py       # Politique déterministe (allowlist, fail-closed)
 │   │   ├── security.py          # Jeton session local, CORS strict, CSRF, redaction
-│   │   ├── secrets.py           # Abstraction SecretStore (keyring / env local)
+│   │   ├── secrets.py           # Abstraction SecretStore (Keyring Linux, fail-closed)
 │   │   ├── budget.py            # Comptabilisation jetons et garde-fous de coûts
 │   │   ├── idempotency.py       # Gestion des clés d'idempotence
 │   │   └── logging.py           # Journaux JSON structurés avec masquage
@@ -73,7 +73,7 @@ adminia/ (arborescence cible indicative — non créée à ce stade)
 │   ├── services/                # Services métier déterministes
 │   │   ├── task_service.py
 │   │   ├── reminder_service.py
-│   │   ├── reminder_worker.py   # Boucle déterministe indépendante de l'IA
+│   │   ├── reminder_worker.py   # Ordonnanceur indépendant IA (H-07 tranché à L2)
 │   │   ├── notification_service.py
 │   │   ├── approval_service.py
 │   │   ├── document_service.py
@@ -86,7 +86,8 @@ adminia/ (arborescence cible indicative — non créée à ce stade)
 │       ├── calendar_connector.py# Lecture seule stricte
 │       ├── llm/                 # Adaptateurs fournisseurs IA configurables
 │       │   ├── base.py
-│       │   ├── openai_compat.py # Compatibilité endpoints locaux (ex. Ollama) / API
+│       │   ├── openrouter_adapter.py # 1re intégration prévue (L4 — hors L1)
+│       │   ├── openai_compat.py # Compatibilité endpoints locaux / API
 │       │   ├── gemini_adapter.py
 │       │   └── anthropic_adapter.py
 │       └── notifications/       # Adaptateurs in-app et OS
@@ -163,11 +164,12 @@ Bénéfices directs :
 
 ## 6. Fournisseur IA configurable
 
+- **Premier fournisseur prévu (`H-06`)** : **OpenRouter** (via un adaptateur dédié s'appuyant sur l'interface `LLMProviderConnector`), **sans aucune intégration IA ni appel OpenRouter dans `L1`**. L'architecture reste strictement multi-fournisseurs.
 - La configuration distingue :
-  - `provider_type` (ex. adaptateur compatible OpenAI/local Ollama, Gemini, Anthropic),
+  - `provider_type` (ex. `openrouter`, `openai_compatible`, `gemini`, `anthropic`, `ollama_local`),
   - `model_name`,
   - `base_url` (validée strictement : `https://` pour distant, `http://127.0.0.1` / `localhost` autorisé pour serveur local),
-  - `api_key_ref` (référence symbolique vers `SecretStore`, jamais la clé brute),
+  - `api_key_ref` (référence symbolique vers `SecretStore` / Keyring Linux, jamais la clé brute),
   - `max_tokens_per_mission`, `max_output_tokens`, `daily_budget_usd` (ou plafond en jetons si modèle local),
   - `timeout_seconds`, `max_retries`,
   - `allow_external_context` (interrupteur permettant d'interdire l'envoi d'extraits Gmail/documents vers un fournisseur cloud).
@@ -178,9 +180,10 @@ Bénéfices directs :
 
 ## 7. Moteur de rappels et notifications locales
 
-- **Worker dédié** lancé au démarrage FastAPI (`lifespan`) avec arrêt propre (`graceful shutdown`).
-- **Indépendance totale** : n'importe aucun module `orchestrator/` ni `connectors/llm/`.
-- **Algorithme d'exécution (cycle court, ex. 10 s)** :
+> **Statut `L1` / `L2`** : aucune implémentation de rappels dans `L1`. Le choix définitif entre une boucle `asyncio` dédiée persistée en SQLite et `APScheduler` (`H-07`) sera acté lors de la conception de `L2` sur la base d'une comparaison documentée (dépendances, persistance, reprise sur arrêt `missed`, testabilité et absence d'état caché).
+
+- **Indépendance totale vis-à-vis de l'IA** : le moteur n'importe aucun module `orchestrator/` ni `connectors/llm/`.
+- **Invariants fonctionnels retenus (quelle que soit l'option d'ordonnanceur retenue à `L2`)** :
   1. Récupérer les rappels `scheduled` dont `trigger_at_utc <= now_utc` (par lots bornés).
   2. Pour chaque rappel, exécuter une mise à jour atomique conditionnelle (`UPDATE reminders SET status = 'due' WHERE id = ? AND status = 'scheduled'`). Si `rowcount == 0`, passer (évite toute double exécution).
   3. Détecter les rappels dont le retard dépasse le seuil de grâce (ex. 5 min) pour les marquer comme `missed` lors de la reprise après arrêt.

@@ -8,13 +8,13 @@
 AdminIA doit combiner une API locale typée, un orchestrateur d'agents IA, l'analyse documentaire (PDF/DOCX), un moteur de rappels asynchrone et des connecteurs Google/LLM.
 
 ## Décision
-Utiliser **Python avec FastAPI** (et Pydantic v2) pour le backend local d'AdminIA.
+Utiliser **Python avec FastAPI** (et Pydantic v2) comme **backend unique** local d'AdminIA, écoutant strictement sur `127.0.0.1`. **Aucune coexistence avec un backend Express / Node.js n'est autorisée.**
 
 ## Alternatives écartées
-- **Node.js / Express** : écosystème moins mature que Python pour le parsing documentaire et l'orchestration/outillage IA.
+- **Node.js / Express** : écosystème moins mature que Python pour le parsing documentaire et l'orchestration/outillage IA. Les dépendances serveur héritées du gabarit (`express`, `@types/express`, `dotenv`) ne sont pas utilisées pour le backend.
 - **Django** : trop lourd (ORM orienté serveur multi-utilisateurs, admin/migrations web non nécessaires ici).
 - **Rust / Go** : vitesse de développement et écosystème documentaire/IA plus réduits pour un projet MVP maintenu ultérieurement avec GitHub Copilot Agent.
 
 ## Conséquences
-- **Positives** : contrats de données stricts (Pydantic `extra="forbid"`), support natif `asyncio` (adapté au worker de rappels et SSE), écosystème riche (Google API, parsing documentaire, pytest), lisibilité élevée.
-- **Contraintes** : la technologie d'interface utilisateur reste découplée et encore ouverte (H-01).
+- **Positives** : contrats de données stricts (Pydantic `extra="forbid"`), support natif `asyncio`, écosystème riche (Google API, parsing documentaire, pytest), surface d'attaque unique et lisibilité élevée.
+- **Contraintes** : le frontend **React 19 / Vite / TypeScript** est acté de façon strictement découplée (cf. [ADR-010](./ADR-010-frontend-react-vite-typescript.md)) et communique exclusivement en HTTP local avec FastAPI.
