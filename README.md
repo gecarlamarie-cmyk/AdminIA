@@ -1,7 +1,7 @@
 # AdminIA
 
-> **Statut actuel : Jalon `J0` (gel d'architecture) — En attente de validation explicite avant le démarrage de `L1`.**
-> Aucun backend Python/FastAPI ni aucune fonctionnalité métier n'est encore implémentée. Le développement du lot **`L1`** uniquement (assisté par GitHub Copilot Agent) ne commencera qu'après **validation explicite** de l'utilisateur.
+> **Statut actuel : Lot `L1` en cours (`L1.1`, `L1.2`, `L1.3` et `L1.4` terminés ; `L1.4` en attente de validation explicite avant `L1.5`).**
+> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`64/64` tests `pytest` verts, couverture `92 %`). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est encore démarrée. Voir [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md) pour la reprise.
 
 ---
 
@@ -82,15 +82,17 @@
 | [docs/10_CONNECTEURS_GOOGLE.md](./docs/10_CONNECTEURS_GOOGLE.md) | OAuth 2.0 Desktop + PKCE, scopes RO stricts, gestion des jetons, API Gmail & Calendar |
 | [docs/MATRICE_TRACABILITE.md](./docs/MATRICE_TRACABILITE.md) | Traçabilité Exigences ↔ Composants ↔ Données ↔ Permissions ↔ Tests ↔ Jalons |
 | [docs/adr/README.md](./docs/adr/README.md) | Décisions d'architecture (`ADR-001` à `ADR-011`) |
-| [.github/copilot-instructions.md](./.github/copilot-instructions.md) | Règles impératives et prompts par lot pour GitHub Copilot Agent (`L1` seul autorisable après validation `J0`) |
+| [backend/README.md](./backend/README.md) | Installation Linux, configuration `ADMINIA_*`, lancement, arrêt et tests du backend |
+| [CONTEXT.md](./CONTEXT.md) | État de reprise, résultats de tests et reste à faire (`L1.5`, `L1.6`, `L2`–`L7`) |
+| [CHANGELOG.md](./CHANGELOG.md) | Historique chronologique des livraisons (`J0`, `L1.1`–`L1.4`) |
+| [.github/copilot-instructions.md](./.github/copilot-instructions.md) | Règles impératives et prompts par lot pour GitHub Copilot Agent |
 
 ---
 
 ## Utilisation du dépôt
 
-Avant toute phase de développement :
-1. Vérifier le dossier `J0` figé (`H-01`, `H-03`, `H-06`, `H-08` validées ; `H-02`, `H-04`, `H-05`, `H-09` inchangées ; `H-07` comparaison `asyncio` / `APScheduler` reportée à la conception de `L2`).
-2. Donner une **validation explicite de `J0`** pour autoriser exclusivement le démarrage du lot **`L1`** (socle local, `.gitignore`, FastAPI unique, SQLite WAL, Keyring Linux *fail-closed*, permissions, Host/CORS, logs redacted, sauvegardes, tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25`).
-3. Respecter les instructions et portes de validation définies dans [`.github/copilot-instructions.md`](./.github/copilot-instructions.md).
+1. Consulter [CONTEXT.md](./CONTEXT.md) pour voir l'état exact d'avancement et les tâches restantes avant de reprendre.
+2. Suivre [backend/README.md](./backend/README.md) pour installer, configurer, lancer et tester le backend local (`127.0.0.1`).
+3. Respecter les portes de validation : chaque sous-lot doit être validé explicitement avant de démarrer le suivant (`L1.4` en attente de validation avant `L1.5`).
 
 > **Note sécurité** : ne jamais commiter de clés API, jetons OAuth, fichiers `credentials.json`, bases SQLite locales ou documents personnels dans ce dépôt.
