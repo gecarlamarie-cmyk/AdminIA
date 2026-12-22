@@ -1,9 +1,9 @@
-# AdminIA — Backend local (socles `L1.2`, `L1.3` et `L1.4`)
+# AdminIA — Backend local (socle `L1` : `L1.2` à `L1.6`)
 
 Backend unique Python / FastAPI d’AdminIA, exécuté **localement sur Linux** et lié strictement à **`127.0.0.1`**.
 
-> **Périmètre actuel (`L1.2` + `L1.3` + `L1.4`)** : socle FastAPI/Uvicorn local, chemins XDG, verrou d’instance unique, route `GET /api/v1/health`, persistance SQLite WAL/`foreign_keys=ON` avec migrations SHA-256, `SecretStore` adossé au Keyring Linux (*fail-closed*), moteur central de permissions (refus par défaut), validation `Host`, CORS strict, accès local uniquement et vérification des permissions fichiers (`0o700`/`0o600`).
-> **Hors `L1.4`** : pas de journalisation JSON redactée (`L1.5`), pas de sauvegarde (`L1.6`), pas d’OAuth, pas de Gmail/Calendar, pas d’OpenRouter ni de fonctionnalités métier.
+> **Périmètre actuel (`L1.2` à `L1.6`)** : socle FastAPI/Uvicorn local, chemins XDG, verrou d’instance unique, route `GET /api/v1/health`, persistance SQLite WAL/`foreign_keys=ON` avec migrations SHA-256, `SecretStore` adossé au Keyring Linux (*fail-closed*), moteur central de permissions (refus par défaut), validation `Host`, CORS strict, accès local uniquement, vérification des permissions fichiers (`0o700`/`0o600`), journalisation JSON redactée et sauvegarde/restauration SQLite locale (`sqlite3.backup()`, manifeste SHA-256).
+> **Hors `L1.6`** : pas de sauvegarde distante ni synchronisation, pas d’export de secrets, pas d’OAuth, pas de Gmail/Calendar, pas d’OpenRouter, aucune fonctionnalité métier.
 
 ---
 
@@ -46,7 +46,8 @@ Respect strict de `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CAC
 - Config : `${XDG_CONFIG_HOME:-~/.config}/adminia/`
 - Données : `${XDG_DATA_HOME:-~/.local/share}/adminia/` (`documents/`, `backups/`)
 - Base SQLite : `${XDG_DATA_HOME:-~/.local/share}/adminia/adminia.db` (`0o600`, fichiers auxiliaires `-wal` / `-shm` en `0o600`)
-- État / logs : `${XDG_STATE_HOME:-~/.local/state}/adminia/` (`logs/`)
+- Sauvegardes : `${XDG_DATA_HOME:-~/.local/share}/adminia/backups/<backup_id>/` (`database.sqlite` + `manifest.json` en `0o600`)
+- État / logs : `${XDG_STATE_HOME:-~/.local/state}/adminia/logs/adminia.jsonl` (`0o600`, rotation locale 5 Mo × 3)
 - Cache : `${XDG_CACHE_HOME:-~/.cache}/adminia/`
 - Verrou d’instance : `${XDG_RUNTIME_DIR:-$STATE_DIR/run}/adminia/adminia.lock` (`0o600`, `fcntl.flock`)
 
@@ -87,7 +88,36 @@ python -c "from app.core.config import load_settings; from app.core.paths import
   - `StrictCORSMiddleware` : liste blanche d’origines exactes locales uniquement, jamais `*`, rejet `403` des origines étrangères.
   - `SecurityHeadersMiddleware` : `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`.
 - **Permissions fichiers** (`app/security/file_permissions.py`) :
-  - Audit et durcissement au démarrage (`0o700` répertoires, `0o600` fichiers sensibles), rejet des liens symboliques et des propriétaires étrangers.
+  - Audit et durcissement au démarrage (`0o700` répertoires, `0o600` fichiers sensibles incluant les logs), rejet des liens symboliques et des propriétaires étrangers.
+
+## Journalisation sécurisée (`L1.5`)
+
+- **Module** : `backend/app/core/logging.py` (bibliothèque standard uniquement, zéro télémétrie ni envoi distant).
+- **Format JSONL uniforme** : `timestamp` (UTC ISO-8601), `level` (`DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL`), `logger`, `service`, `version`, `environment`, `event`, `message`, `pid`, `thread`, `module`, `function`, `line`, `context` (+ `exception` si erreur).
+- **Emplacement & rotation** : `${XDG_STATE_HOME:-~/.local/state}/adminia/logs/adminia.jsonl` (`0o600`, liens symboliques refusés, rotation locale 5 Mo × 3 backups également en `0o600`).
+- **Redaction centralisée** : masquage récursif des clés sensibles (mots de passe, clés API, tokens OAuth, secrets Keyring, en-têtes `Authorization`/`Cookie`, contenus d’emails/documents/prompts, données personnelles), filtrage regex sur tous les textes libres, messages d’exceptions et tracebacks (`sk-...`, `AIza...`, `ya29...`, `1//...`, `gh*_`, `AKIA...`, `xox*_`, JWT, blocs PEM, identifiants d’URL, adresses e-mail), protection anti-cycles et profondeur bornée. Les compteurs techniques sûrs (`input_tokens`, `content_type`, etc.) restent lisibles.
+
+## Sauvegarde et restauration SQLite (`L1.6`)
+
+- **Modules** : `backend/app/backup/manager.py` et `backend/app/backup/manifest.py` (100 % local, zéro secret du Keyring, zéro document personnel).
+- **Contenu d’une sauvegarde** (`${XDG_DATA_HOME:-~/.local/share}/adminia/backups/<backup_id>/`, dossier `0o700`) :
+  - `database.sqlite` (`0o600`) créée à chaud via `sqlite3.Connection.backup()`.
+  - `manifest.json` (`0o600`) contenant `manifest_version`, `backup_id`, `created_at`, `database_filename`, `size_bytes`, `sha256`, `schema_version`, `applied_migrations`, `integrity_check="ok"`, `includes_secrets=false`, `includes_documents=false`.
+- **Créer une sauvegarde à chaud** :
+
+```bash
+source .venv/bin/activate
+python -c "from app.core.config import load_settings; from app.core.paths import resolve_paths; from app.backup import BackupManager; s = load_settings(); p = resolve_paths(s.app_name, s.data_dir); r = BackupManager(p.backups_dir).create_backup(p.database_file); print(r.backup_dir)"
+```
+
+- **Vérifier puis restaurer (arrêter le backend au préalable)** :
+
+```bash
+source .venv/bin/activate
+python -c "from pathlib import Path; from app.core.config import load_settings; from app.core.paths import resolve_paths; from app.backup import BackupManager; s = load_settings(); p = resolve_paths(s.app_name, s.data_dir); m = BackupManager(p.backups_dir); b = p.backups_dir / '<BACKUP_ID>'; print(m.restore_backup(b, p.database_file))"
+```
+
+- **Récupération en cas d’échec** : aucune base valide n’est écrasée avant validation complète de la sauvegarde (permissions, manifeste, contenu strict, taille, SHA-256, `PRAGMA integrity_check == ok`, `foreign_key_check`, version de schéma). Avant remplacement, un instantané de récupération est écrit dans `backups/.recovery/pre-restore-*.db` (`0o600`) et un rollback automatique replace la base initiale (ainsi que `-wal`/`-shm`) en cas d’erreur lors du basculement.
 
 ## Lancement
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import sys
 import time
 from collections.abc import AsyncIterator
@@ -13,6 +12,7 @@ from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.core.config import ALLOWED_LOOPBACK_HOST, Settings, load_settings
+from app.core.logging import configure_logging, get_logger, shutdown_logging
 from app.core.paths import ensure_dirs, resolve_paths
 from app.core.permissions import PermissionPolicy
 from app.core.process_lock import ProcessLock, ProcessLockError
@@ -27,7 +27,7 @@ from app.security.http_security import (
 )
 from app.security.linux_keyring import LinuxKeyringSecretStore
 
-logger = logging.getLogger("adminia.startup")
+logger = get_logger("startup")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -42,6 +42,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         ensure_dirs(paths)
         enforce_private_permissions(paths)
+        configure_logging(
+            level=resolved_settings.log_level,
+            log_file=paths.log_file,
+            service="adminia-backend",
+            version=resolved_settings.app_version,
+            environment=resolved_settings.environment,
+            enable_console=resolved_settings.environment == "local",
+        )
 
         lock = ProcessLock(paths.lock_file)
         lock.acquire()
@@ -63,17 +71,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             application.state.started_at = time.monotonic()
             logger.info(
-                "AdminIA backend démarré sur http://%s:%s (mode=%s, schema=%s)",
-                resolved_settings.host,
-                resolved_settings.port,
-                resolved_settings.environment,
-                migration_result.current_version,
+                "AdminIA backend démarré.",
+                extra={
+                    "event": "startup.completed",
+                    "context": {
+                        "host": resolved_settings.host,
+                        "port": resolved_settings.port,
+                        "environment": resolved_settings.environment,
+                        "schema_version": migration_result.current_version,
+                    },
+                },
             )
             yield
         finally:
             db_manager.close()
             lock.release()
-            logger.info("AdminIA backend arrêté proprement.")
+            logger.info(
+                "AdminIA backend arrêté proprement.",
+                extra={"event": "shutdown.completed"},
+            )
+            shutdown_logging()
 
     application = FastAPI(
         title="AdminIA Backend",
@@ -126,9 +143,13 @@ def main() -> None:
         )
         raise SystemExit(2)
 
-    logging.basicConfig(
-        level=getattr(logging, settings.log_level, logging.INFO),
-        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    configure_logging(
+        level=settings.log_level,
+        log_file=None,
+        service="adminia-backend",
+        version=settings.app_version,
+        environment=settings.environment,
+        enable_console=True,
     )
 
     try:
@@ -142,6 +163,8 @@ def main() -> None:
     except (ProcessLockError, DatabaseError, PermissionError) as exc:
         print(str(exc), file=sys.stderr)
         raise SystemExit(1) from exc
+    finally:
+        shutdown_logging()
 
 
 if __name__ == "__main__":

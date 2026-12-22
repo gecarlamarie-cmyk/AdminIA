@@ -23,6 +23,7 @@ def test_resolve_paths_respects_xdg_env_vars(isolated_xdg_env: dict[str, Path]) 
     assert paths.logs_dir == paths.state_dir / "logs"
     assert paths.lock_file == paths.runtime_dir / "adminia.lock"
     assert paths.database_file == paths.data_dir / "adminia.db"
+    assert paths.log_file == paths.logs_dir / "adminia.jsonl"
     assert not paths.data_dir.exists()
 
 

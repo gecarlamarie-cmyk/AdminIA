@@ -41,6 +41,7 @@ class AdminIAPaths:
     lock_file: Path
     config_file: Path
     database_file: Path
+    log_file: Path
 
     def all_directories(self) -> tuple[Path, ...]:
         """Retourne l'ensemble des répertoires locaux à créer si nécessaire."""
@@ -94,6 +95,7 @@ def resolve_paths(
         # XDG_RUNTIME_DIR peut être absent en environnement headless : repli privé dans state_dir.
         runtime_dir = (xdg_runtime / app_name) if xdg_runtime else (state_dir / "run")
 
+    logs_dir = state_dir / "logs"
     return AdminIAPaths(
         config_dir=config_dir,
         data_dir=data_dir,
@@ -101,11 +103,12 @@ def resolve_paths(
         cache_dir=cache_dir,
         runtime_dir=runtime_dir,
         documents_dir=data_dir / "documents",
-        logs_dir=state_dir / "logs",
+        logs_dir=logs_dir,
         backups_dir=data_dir / "backups",
         lock_file=runtime_dir / f"{app_name}.lock",
         config_file=config_dir / "config.json",
         database_file=data_dir / f"{app_name}.db",
+        log_file=logs_dir / f"{app_name}.jsonl",
     )
 
 

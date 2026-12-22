@@ -134,6 +134,7 @@ def _sensitive_files(paths: AdminIAPaths) -> tuple[Path, ...]:
         Path(f"{paths.database_file}-shm"),
         paths.lock_file,
         paths.config_file,
+        paths.log_file,
     )
 
 
