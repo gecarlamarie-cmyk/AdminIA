@@ -1,9 +1,9 @@
 # 09 — Roadmap de développement
 
-> **Statut du document** : Gel d'architecture `J0` prêt pour validation explicite
-> **Version** : 1.1.0
-> **Date** : 21 décembre 2026
-> **État du développement** : **EN ATTENTE DE VALIDATION EXPLICITE DE `J0` AVANT DÉMARRAGE DE `L1`**
+> **Statut du document** : Gel d'architecture `J0` validé — recette `L1.7` réalisée (`ACCEPTABLE AVEC RÉSERVES`)
+> **Version** : 1.2.0
+> **Date** : 22 décembre 2026
+> **État du développement** : **`L1.1`–`L1.6` LIVRÉS, `L1.7` AUDITÉ — EN ATTENTE DE VALIDATION EXPLICITE DE `L1` AVANT `L2`**
 
 ---
 
@@ -40,6 +40,7 @@
   11. Tests **`T-01`, `T-02`, `T-03`, `T-24` et `T-25`**.
 - **Exclusions strictes de `L1`** : aucune tâche, aucun rappel, aucune comparaison/implémentation `asyncio`/`APScheduler`, aucun document, aucune intégration OpenRouter/IA, aucun connecteur Google, aucune vue métier React.
 - **Critère de sortie** : tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25` verts et validation explicite avant `L2`.
+- **État à la recette `L1.7` (22/12/2026)** : points 1–11 implémentés et tests obligatoires verts (**`79/79`** pytest, **88 %** de couverture). Écart documenté : seule `schema_migrations` est créée à ce stade (`app_settings` et `audit_events` restent à arbitrer/ajouter avant usage métier). En attente de validation explicite de `L1`.
 
 ### L2 (J2) — Services déterministes : Tâches, Rappels et Notifications locales
 - **Prérequis préalable** : validation explicite de `L1` + **comparaison documentée `asyncio` / `APScheduler` et décision définitive sur `H-07`** + arbitrage `H-02`.

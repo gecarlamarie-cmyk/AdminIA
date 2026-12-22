@@ -1,7 +1,7 @@
 # AdminIA
 
-> **Statut actuel : Lot `L1` en cours (`L1.1`, `L1.2`, `L1.3` et `L1.4` terminés ; `L1.4` en attente de validation explicite avant `L1.5`).**
-> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`64/64` tests `pytest` verts, couverture `92 %`). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est encore démarrée. Voir [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md) pour la reprise.
+> **Statut actuel : Lot `L1` implémenté (`L1.1` à `L1.6`) — Recette finale `L1.7` réalisée (`ACCEPTABLE AVEC RÉSERVES`), en attente de validation explicite de `L1`.**
+> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`79/79` tests `pytest` verts, couverture `88 %`, `tsc --noEmit` et `vite build` verts). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est démarrée. Voir [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md) pour la reprise.
 
 ---
 
@@ -83,8 +83,8 @@
 | [docs/MATRICE_TRACABILITE.md](./docs/MATRICE_TRACABILITE.md) | Traçabilité Exigences ↔ Composants ↔ Données ↔ Permissions ↔ Tests ↔ Jalons |
 | [docs/adr/README.md](./docs/adr/README.md) | Décisions d'architecture (`ADR-001` à `ADR-011`) |
 | [backend/README.md](./backend/README.md) | Installation Linux, configuration `ADMINIA_*`, lancement, arrêt et tests du backend |
-| [CONTEXT.md](./CONTEXT.md) | État de reprise, résultats de tests et reste à faire (`L1.5`, `L1.6`, `L2`–`L7`) |
-| [CHANGELOG.md](./CHANGELOG.md) | Historique chronologique des livraisons (`J0`, `L1.1`–`L1.4`) |
+| [CONTEXT.md](./CONTEXT.md) | État de reprise, résultats de tests `L1.7` et reste à faire (`L2`–`L7`) |
+| [CHANGELOG.md](./CHANGELOG.md) | Historique chronologique des livraisons (`J0`, `L1.1`–`L1.7`) |
 | [.github/copilot-instructions.md](./.github/copilot-instructions.md) | Règles impératives et prompts par lot pour GitHub Copilot Agent |
 
 ---
@@ -93,6 +93,6 @@
 
 1. Consulter [CONTEXT.md](./CONTEXT.md) pour voir l'état exact d'avancement et les tâches restantes avant de reprendre.
 2. Suivre [backend/README.md](./backend/README.md) pour installer, configurer, lancer et tester le backend local (`127.0.0.1`).
-3. Respecter les portes de validation : chaque sous-lot doit être validé explicitement avant de démarrer le suivant (`L1.4` en attente de validation avant `L1.5`).
+3. Respecter les portes de validation : `L1` (recette `L1.7`) attend la validation explicite de l'utilisateur avant tout démarrage de `L2`.
 
 > **Note sécurité** : ne jamais commiter de clés API, jetons OAuth, fichiers `credentials.json`, bases SQLite locales ou documents personnels dans ce dépôt.

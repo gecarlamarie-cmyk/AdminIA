@@ -4,10 +4,27 @@ Toutes les évolutions notables du projet sont consignées ici par ordre chronol
 
 ---
 
+## [Non publié] — 2026-12-22
+
+### Ajouté
+- **`L1.7` — Recette finale et audit du socle `L1`** *(en attente de validation explicite)* :
+  - Exécution vérifiée des tests obligatoires `T-01` (4/4), `T-02` (5/5), `T-03` (5/5), `T-24` périmètre `L1` (3/3) et `T-25` (14/14).
+  - Suite backend complète : **79/79 tests passés**, couverture **88 %** ; frontend `tsc --noEmit` et `vite build` **PASS**.
+  - Actualisation de la documentation (`README.md`, `CONTEXT.md`, `CHANGELOG.md`, `docs/04`, `docs/07`, `docs/08`, `docs/09`, `docs/MATRICE_TRACABILITE.md`) alignée sur les chemins réels de `backend/app/` sans modification des décisions gelées.
+  - Verdict : **`ACCEPTABLE AVEC RÉSERVES`** (réserves documentées dans le rapport de recette).
+- **`L1.6` — Sauvegarde et restauration SQLite** *(vérifié `L1.7`, en attente de validation explicite)* :
+  - Modules `backend/app/backup/manifest.py` et `backend/app/backup/manager.py` : sauvegarde à chaud `sqlite3.Connection.backup()`, manifeste strict JSON + SHA-256 (`0o600`), vérification d'intégrité/schéma/permissions, restauration atomique avec instantané `.recovery/` et rollback automatique, exclusion stricte des secrets et documents.
+  - Suite `backend/tests/test_backup.py` (`T-02`).
+- **`L1.5` — Journalisation sécurisée** *(vérifié `L1.7`, en attente de validation explicite)* :
+  - Module `backend/app/core/logging.py` : logs JSONL structurés (`DEBUG`–`CRITICAL`), redaction centralisée récursive et par motifs (secrets, tokens, en-têtes, PEM, emails, exceptions imbriquées), rotation privée `0o600` (`O_NOFOLLOW`) sous XDG `logs/`.
+  - Suite `backend/tests/test_logging.py` (complète `T-25`).
+
+---
+
 ## [Non publié] — 2026-12-21
 
 ### Ajouté
-- **`L1.4` — Sécurité, permissions et Keyring** *(en attente de validation explicite)* :
+- **`L1.4` — Sécurité, permissions et Keyring** *(vérifié `L1.7`, en attente de validation explicite)* :
   - Dépendance `keyring>=25.0,<26.0` (installée : `25.7.0`).
   - Interface abstraite `SecretStore` (`backend/app/security/secret_store.py`) et implémentation `LinuxKeyringSecretStore` (`backend/app/security/linux_keyring.py`) filtrée par liste blanche stricte (`SecretService`, `KWallet`, `libsecret`) et strictement *fail-closed* (aucun repli en clair).
   - Moteur central de permissions `PermissionPolicy` (`backend/app/core/permissions.py`) en liste blanche immuable, refus par défaut et refus automatique sur erreur d'évaluation.

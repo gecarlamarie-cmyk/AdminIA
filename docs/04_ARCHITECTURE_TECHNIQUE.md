@@ -1,9 +1,9 @@
 # 04 — Architecture technique
 
-> **Statut du document** : Architecture cible figée pour le jalon `J0` (en attente de validation explicite avant `L1`)
-> **Version** : 1.1.0
-> **Date** : 21 décembre 2026
-> **État du développement** : Non démarré (aucun code applicatif créé)
+> **Statut du document** : Architecture cible figée (`J0`) — socle `L1` audité (`L1.7`), en attente de validation explicite de `L1`
+> **Version** : 1.2.0
+> **Date** : 22 décembre 2026
+> **État du développement** : Socle `L1` implémenté dans `backend/` (`L1.1`–`L1.6`) ; aucun module métier (`L2`–`L6`) démarré
 
 ---
 
@@ -32,11 +32,13 @@
 
 ## 2. Vue logique des couches backend
 
+> **Correspondance réelle du socle `L1` (`backend/app/`)** : `main.py`, `api/health.py`, `core/{config,paths,process_lock,permissions,logging}.py`, `db/{connection,migrations}.py`, `db/schema/001_init_schema_migrations.sql`, `security/{secret_store,linux_keyring,http_security,file_permissions}.py`, `backup/{manifest,manager}.py`. L'arborescence ci-dessous représente la cible complète MVP (`L1`–`L6`).
+
 ```text
-adminia/ (arborescence cible indicative — non créée à ce stade)
+adminia/ (arborescence cible indicative MVP — seuls les modules L1 sont créés)
 ├── app/
 │   ├── main.py                  # Point d'entrée FastAPI, cycle de vie lifespan
-│   ├── config.py                # Configuration typée (chemins locaux, limites, port)
+│   ├── config.py                # Configuration typée (implémentée dans core/config.py)
 │   ├── api/                     # Routeurs HTTP / SSE (versionnés /api/v1)
 │   │   ├── chat.py
 │   │   ├── missions.py

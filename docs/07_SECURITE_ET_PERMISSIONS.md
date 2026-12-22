@@ -1,9 +1,9 @@
 # 07 — Sécurité et permissions
 
-> **Statut du document** : Figé pour le jalon `J0` (en attente de validation explicite avant `L1`)
-> **Version** : 1.1.0
-> **Date** : 21 décembre 2026
-> **État du développement** : Non démarré (en attente de validation explicite)
+> **Statut du document** : Figé (`J0`) — contrôles du socle `L1` vérifiés en `L1.7` (en attente de validation explicite de `L1`)
+> **Version** : 1.2.0
+> **Date** : 22 décembre 2026
+> **État du développement** : Protections `L1` implémentées (`backend/app/security/`, `core/permissions.py`, `core/logging.py`, `backup/`) ; aucune fonctionnalité métier démarrée
 
 ---
 
