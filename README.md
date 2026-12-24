@@ -1,7 +1,7 @@
 # AdminIA
 
-> **Statut actuel : Lot `L1` validé (`L1.1` à `L1.8`) — Test réel Keyring Linux (`R3`) reporté à la création du paquet `.deb`.**
-> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`83/83` tests `pytest` verts, couverture `88 %`, `tsc --noEmit` strict et `vite build` verts sans warning). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est démarrée. Voir [docs/rapports/RECETTE_L1.8.md](./docs/rapports/RECETTE_L1.8.md), [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md).
+> **Statut actuel : Lot `L1` validé avec réserves (`L1.1` à `L1.8.1`) — Validation locale réussie, CI distante GitHub Actions en attente (`R5`) ; test réel Keyring Linux (`R3`) reporté au `.deb`.**
+> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`83/83` tests `pytest` verts en local, couverture `88 %`, `tsc --noEmit` strict et `vite build` verts sans warning). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est démarrée. Voir [docs/rapports/RECETTE_L1.8.md](./docs/rapports/RECETTE_L1.8.md), [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 

@@ -1,9 +1,9 @@
 # 09 — Roadmap de développement
 
-> **Statut du document** : Gel d'architecture `J0` validé — corrections `L1.8` appliquées (en attente de validation finale de `L1`)
-> **Version** : 1.3.0
+> **Statut du document** : Gel d'architecture `J0` validé — `L1` accepté avec réserves (`L1.8.1` : stabilisation CI validée localement, CI distante en attente)
+> **Version** : 1.3.1
 > **Date** : 24 décembre 2026
-> **État du développement** : **`L1.1`–`L1.6` VALIDÉS, `L1.8` EXÉCUTÉ — EN ATTENTE DE VALIDATION FINALE `L1` (ET RETOUR `R3`) AVANT `L2`**
+> **État du développement** : **`L1.1`–`L1.8` VALIDÉS (`L1` accepté avec réserves), `L1.8.1` VALIDÉ LOCALEMENT — CI DISTANTE À CONFIRMER (`R5`), `R3` REPORTÉ AU `.deb`, `L2` NON DÉMARRÉ**
 
 ---
 
@@ -40,7 +40,7 @@
   11. Tests **`T-01`, `T-02`, `T-03`, `T-24` et `T-25`**.
 - **Exclusions strictes de `L1`** : aucune tâche, aucun rappel, aucune comparaison/implémentation `asyncio`/`APScheduler`, aucun document, aucune intégration OpenRouter/IA, aucun connecteur Google, aucune vue métier React.
 - **Critère de sortie** : tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25` verts et validation explicite avant `L2`.
-- **État à l'issue de `L1.8` (24/12/2026)** : points 1–11 implémentés, migration `002` (`app_settings`, `audit_events`) ajoutée, sauvegarde pré-migration *fail-closed* active, CI minimale `.github/workflows/ci.yml` ajoutée, résidus template nettoyés. Réserves restantes documentées dans `docs/rapports/RECETTE_L1.8.md` (`R1` dépôt public accepté temporairement ; `R3` en attente du test manuel Linux desktop).
+- **État à l'issue de `L1.8.1` (24/12/2026)** : points 1–11 implémentés, migration `002` (`app_settings`, `audit_events`) ajoutée, sauvegarde pré-migration *fail-closed* active, résidus template nettoyés, CI minimale `.github/workflows/ci.yml` stabilisée (`backend/tests/__init__.py` + retrait `ADMINIA_ENVIRONMENT: test` global). Tests locaux : `83/83` pytest verts (couverture `88 %`), `tsc --noEmit` strict et `vite build` verts. Réserves maintenues dans `docs/rapports/RECETTE_L1.8.md` : `R1` (dépôt public accepté temporairement), `R2` (levée), `R3` (test réel Keyring desktop reporté au `.deb`), `R4` (levée), `R5` (non résolue : synchronisation Git et CI distante à vérifier sur GitHub).
 
 ### L2 (J2) — Services déterministes : Tâches, Rappels et Notifications locales
 - **Prérequis préalable** : validation explicite de `L1` + **comparaison documentée `asyncio` / `APScheduler` et décision définitive sur `H-07`** + arbitrage `H-02`.

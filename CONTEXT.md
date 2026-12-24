@@ -19,11 +19,12 @@
 | `L1.6` | **Validé (`D10`)** | Sauvegarde à chaud `sqlite3.Connection.backup()` et restauration atomique contrôlée (`backend/app/backup/manager.py`, `manifest.py`), manifeste strict + SHA-256, `integrity_check`/`foreign_key_check`, instantané `.recovery/` et rollback automatique. |
 | `L1.7` | **Recette exécutée** | Recette initiale (`ACCEPTABLE AVEC RÉSERVES`, `R1`–`R5`). |
 | `L1.8` | **Validé** | Audit contradictoire (Étape 0), arbitrages `D1`–`D10` (Étape 1), corrections autorisées (Étape 2) : migration `002` (`app_settings`, `audit_events`), sauvegarde pré-migration *fail-closed*, `O_NOFOLLOW`/`fchmod` *fail-closed* sur `process_lock.py`, nettoyage résidus gabarit (`R4`), CI GitHub Actions lecture seule (`R5.a`), `tsconfig.json` `strict: true`, protocole manuel `R3`, alignement documentaire et rapport `docs/rapports/RECETTE_L1.8.md`. Validation finale de `L1` enregistrée le 24/12/2026 (`R3` reporté au `.deb`). |
+| `L1.8.1` | **Validé localement — CI distante en attente** | Correction de deux échecs CI : ajout de `backend/tests/__init__.py` (`ModuleNotFoundError: No module named 'tests'`) et retrait de `ADMINIA_ENVIRONMENT: test` global dans `.github/workflows/ci.yml` (`test_default_settings_are_strictly_loopback`). CI distante non vérifiable localement (`.git` absent). |
 
-**Tests vérifiés à ce jour (`L1.8` — 24/12/2026)** :
-- Backend : **`83 passed, 1 warning in 6.79s`** — couverture globale **88 %** (`1800` instructions).
-- Frontend : **`npm run lint` (`tsc --noEmit`, `strict: true`) PASS**, **`npm run build` (`vite build`) PASS** en `355 ms` (zéro avertissement `__dirname`), `bun install --frozen-lockfile --dry-run` **PASS**.
-- `T-01` (**6/6**), `T-02` (**5/5**), `T-03` (**7/7**), `T-24` périmètre `L1` (**3/3**), `T-25` (**14/14**, hors test réel desktop `R3`) : **PASS**.
+**Tests locaux vérifiés à ce jour (`L1.8.1` — 24/12/2026)** :
+- Backend (commande CI exacte depuis `backend/`) : **`83 passed, 1 warning in 6.07s`** — couverture globale **88 %** (`1800` instructions, `212` manquantes, `9.25s`).
+- Frontend : **`npm run lint` (`tsc --noEmit`, `strict: true`) PASS**, **`npm run build` (`vite build`) PASS** en `896 ms` (zéro avertissement `__dirname`), `bun install --frozen-lockfile --dry-run` **PASS** (`7.00 ms`).
+- CI GitHub Actions distante : **en attente de synchronisation et de vérification** (`.git` absent de `/app/applet`).
 
 ---
 

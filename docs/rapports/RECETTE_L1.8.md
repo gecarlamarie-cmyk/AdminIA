@@ -20,6 +20,7 @@
 | `L1.6` | Sauvegarde à chaud `sqlite3.backup()`, manifeste SHA-256, restauration atomique `.recovery/` | **Validé** (`D10` — validation explicite du propriétaire) |
 | `L1.7` | Recette initiale et identification des réserves `R1`–`R5` | **Exécuté** |
 | `L1.8` | Audit contradictoire (Étape 0), arbitrages `D1`–`D10` (Étape 1), corrections autorisées (Étape 2) | **Validé** (validation finale du propriétaire le 24/12/2026 ; `R3` reporté au packaging `.deb`) |
+| `L1.8.1` | Stabilisation CI : création `backend/tests/__init__.py` + retrait `ADMINIA_ENVIRONMENT: test` global dans `.github/workflows/ci.yml` | **Validation locale réussie — CI distante en attente** (`.git` absent localement) |
 
 ---
 
@@ -33,7 +34,7 @@
 | `D4` | Sauvegarde pré-migration | Ajout de `pre_migration_backup_dir` dans `apply_migrations()` / `initialize_database()` (`backend/app/db/migrations.py`), déclenché uniquement sur base existante avant migration pendante, mode *fail-closed* (`MigrationError` si la sauvegarde échoue). Câblé sur `paths.backups_dir` dans `backend/app/main.py`. | **Clos** |
 | `D5` | `R3` — Test réel Keyring Linux | Protocole d'auto-test manuel reproductible avec valeur factice documenté dans `backend/README.md`. Non exécutable dans le conteneur headless (aucun démon D-Bus / `SecretService` / `KWallet`). | **Reporté** (à exécuter lors de la création du paquet `.deb`) |
 | `D6` | `R4` — Résidus du gabarit initial | Nettoyage de `.env.example` (variables `ADMINIA_*` sans secret), `package.json` (`adminia-frontend`, retrait `autoprefixer`/`tsx`), `bun.lock` (`frozen-lockfile` vérifié), `index.html` (FR + métadonnées AdminIA), `vite.config.ts` (`import.meta.dirname`, retrait plugin mort), `metadata.json` (`name`/`description` AdminIA ; champ plateforme `majorCapabilities` conservé). | **Clos** *(note plateforme `metadata.json` ci-dessous)* |
-| `D7` | `R5.a` — Absence de CI | Création de `.github/workflows/ci.yml` en lecture seule (`permissions: contents: read`) : job `backend` (`python 3.11`, `pytest -v --strict-markers`), job `frontend` (`node 22`, `bun install --frozen-lockfile`, `lint`, `build`). Zéro secret. | **Clos (à exécuter sur GitHub après push)** |
+| `D7` | `R5.a` — Absence de CI | Création de `.github/workflows/ci.yml` en lecture seule (`permissions: contents: read`) : job `backend` (`python 3.11`, `pytest tests -v --strict-markers`), job `frontend` (`node 22`, `bun install --frozen-lockfile`, `lint`, `build`). Zéro secret. Corrigé en `L1.8.1` (`backend/tests/__init__.py` + retrait `ADMINIA_ENVIRONMENT: test` global). | **Non résolu (CI distante à vérifier après push)** |
 | `D8` | Durcissements mineurs | `backend/app/core/process_lock.py` : ajout `os.O_NOFOLLOW` (rejet symlink) et échec explicite `ProcessLockError` si `os.fchmod(fd, 0o600)` échoue. `tsconfig.json` : activation `"strict": true`. `ruff`/`mypy` laissés hors périmètre (aucune nouvelle dépendance). | **Clos** |
 | `D9` | `R5.b` — Documentation / rapport | Création du présent rapport autonome ; alignement des en-têtes `docs/00`–`10`, `docs/adr/README.md`, `docs/MATRICE_TRACABILITE.md`, `backend/README.md`, `README.md`, `CONTEXT.md`, `CHANGELOG.md`. | **Clos** |
 | `D10` | Validation `L1.4`–`L1.6` | Validation explicite du propriétaire enregistrée dans `CONTEXT.md`, `CHANGELOG.md` et le présent rapport. | **Clos** |
@@ -58,8 +59,14 @@ Résultat global : **`83 passed, 1 warning in 6.79s`** — couverture **`88 %`**
 
 Vérifications frontend et lockfile :
 - `npm run lint` (`tsc --noEmit` en mode **`strict: true`**) : **PASS**
-- `npm run build` (`vite build`) : **PASS** en **`355 ms`** (zéro avertissement `__dirname`)
-- `bun install --frozen-lockfile --dry-run` : **PASS** (`4.00 ms`)
+- `npm run build` (`vite build`) : **PASS** en **`896 ms`** (zéro avertissement `__dirname`)
+- `bun install --frozen-lockfile --dry-run` : **PASS** (`7.00 ms`)
+
+### Correctif `L1.8.1` (24/12/2026) — échecs CI reproduits et corrigés localement
+1. **Échec initial GitHub Actions** : depuis `working-directory: backend`, `pytest tests -v --strict-markers` retournait `collected 73 items / 1 error` (`tests/test_paths.py:11` : `ModuleNotFoundError: No module named 'tests'`) car `backend/tests/__init__.py` manquait (les exécutions locales précédentes utilisaient `PYTHONPATH=backend`). **Corrigé** par ajout de `backend/tests/__init__.py`.
+2. **Second échec masqué découvert en reproduisant exactement le workflow** : `env: ADMINIA_ENVIRONMENT: test` dans `.github/workflows/ci.yml` faisait échouer `tests/test_config.py::test_default_settings_are_strictly_loopback` (`'test' != 'local'`, `1 failed, 82 passed`). **Corrigé** en retirant ce bloc `env:` global (les tests définissent explicitement `environment="test"` quand nécessaire).
+3. **Re-vérification locale exacte (`env -C backend -u ADMINIA_ENVIRONMENT .venv/bin/pytest tests -v --strict-markers -p no:cacheprovider`)** : **`83 passed, 1 warning in 6.07s`** ; couverture **`88 %`** (`1800` stmts, `212` miss, `9.25s`).
+4. **Distinction important** : ces résultats sont **locaux** ; la **CI distante GitHub Actions** reste **à déclencher et vérifier après synchronisation** (`.git` absent du workspace `/app/applet`).
 
 Vérification de résidus (`grep`) :
 - Zéro occurrence active de `GEMINI_API_KEY`, `APP_URL`, `react-example`, `My Google AI Studio App`, `__dirname`, `server.js`.
@@ -94,7 +101,7 @@ Vérification de résidus (`grep`) :
 
 1. **`R1` (risque accepté)** : dépôt GitHub public maintenu temporairement à la demande du propriétaire (`D1`).
 2. **`R3` (reporté)** : essai réel du Keyring Linux avec démon `SecretService` ou `KWallet` reporté par décision du propriétaire à la phase finale de création du `.deb` (procédure documentée dans `backend/README.md`).
-3. **Synchronisation Git** : `/app/applet` ne contient pas de répertoire `.git` (aucun commit/push effectué conformément aux consignes) ; la CI `.github/workflows/ci.yml` sera vérifiée à la première exécution GitHub après synchronisation manuelle.
+3. **Synchronisation Git & réserve `R5` (non résolue)** : `/app/applet` ne contient pas de répertoire `.git` (aucun commit/push effectué conformément aux consignes) ; la CI `.github/workflows/ci.yml` corrigée en `L1.8.1` devra être confirmée verte sur GitHub après synchronisation manuelle.
 4. **Métadonnée plateforme `metadata.json`** : le champ `majorCapabilities: ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]` a été conservé car exigé par l'environnement d'hébergement AI Studio ; il n'est **pas utilisé** par AdminIA.
 5. **Avertissement amont bénin** : `StarletteDeprecationWarning` concernant `httpx` / `httpx2` dans `starlette.testclient`.
 6. **Hors périmètre `L1`** : `src/App.tsx` minimal (UI complète prévue en `L6`), aucun test frontend unitaire/E2E, `ruff`/`mypy`/`bandit`/`pip-audit` absents (aucune dépendance ajoutée).
