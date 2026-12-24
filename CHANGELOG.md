@@ -4,18 +4,39 @@ Toutes les évolutions notables du projet sont consignées ici par ordre chronol
 
 ---
 
+## [Non publié] — 2026-12-24
+
+### Ajouté
+- **`L1.8` (Étape 2) — Corrections autorisées (`D1`–`D10`)** *(validation finale de `L1` par le propriétaire le 24/12/2026 ; `R3` reporté à la création du `.deb`)* :
+  - **Migration `002_init_settings_and_audit.sql` (`D2`)** : ajout des deux tables techniques minimales `app_settings` et `audit_events` (`CHECK (json_valid(...))`, `CHECK (actor IN ...)`, index `idx_audit_events_created_at`).
+  - **Sauvegarde pré-migration *fail-closed* (`D4`)** : `apply_migrations()` / `initialize_database()` acceptent `pre_migration_backup_dir` (câblé sur `paths.backups_dir` dans `backend/app/main.py`) ; sauvegarde automatique avant toute migration pendante sur base existante, arrêt immédiat (`MigrationError`) en cas d'échec.
+  - **CI GitHub Actions minimale (`D7`)** : ajout de `.github/workflows/ci.yml` (`permissions: contents: read`), jobs `backend` (`pytest -v --strict-markers`) et `frontend` (`bun install --frozen-lockfile`, `lint`, `build`).
+  - **Protocole manuel Keyring Linux (`D5` / `R3`)** : procédure d'auto-test reproductible avec valeur factice ajoutée dans `backend/README.md` (exécution reportée au packaging `.deb`).
+  - **Rapport autonome de recette (`D9`)** : création de `docs/rapports/RECETTE_L1.8.md` consolidant `L1.7` et `L1.8`.
+  - **Tests `L1.8`** : **`83/83` tests `pytest` verts**, couverture **`88 %`** (`T-01` 6/6, `T-02` 5/5, `T-03` 7/7, `T-24` 3/3, `T-25` 14/14 hors `R3` desktop) ; `tsc --noEmit` (`strict: true`) et `vite build` (`355 ms`, 0 warning) **PASS**.
+
+### Modifié
+- **Durcissements techniques (`D8`)** : `backend/app/core/process_lock.py` (ajout `os.O_NOFOLLOW` et erreur explicite `ProcessLockError` si `os.fchmod` échoue) ; `tsconfig.json` (`"strict": true`).
+- **Nettoyage des résidus gabarit (`D6` / `R4`)** : `.env.example` (variables `ADMINIA_*` commentées par défaut pour éviter l'invite de secrets AI Studio), `package.json` (`adminia-frontend`, `clean` cross-platform), `bun.lock`, `index.html` (FR + métadonnées AdminIA), `vite.config.ts` (`import.meta.dirname`, suppression du plugin inutilisé `copy-unbundled-src-assets`), `metadata.json` (`name`/`description` AdminIA ; champ plateforme `majorCapabilities` conservé).
+- **Alignement documentaire (`D1`, `D3`, `D9`, `D10`)** : `H-04` tranchée (SQLite standard + `0o700`/`0o600`, LUKS recommandé), risque `R1` (dépôt public) documenté, validation explicite de `L1.4`–`L1.6` (`D10`) et validation finale de `L1` enregistrées (`R3` reporté au `.deb`), en-têtes `docs/00`–`10`, `docs/adr/README.md`, `docs/MATRICE_TRACABILITE.md`, `backend/README.md`, `README.md`, `CONTEXT.md` actualisés.
+
+### Supprimé
+- **`L1.8` (`D6`)** : retrait des `devDependencies` inutilisées `autoprefixer` et `tsx` de `package.json` / `bun.lock`.
+
+---
+
 ## [Non publié] — 2026-12-22
 
 ### Ajouté
-- **`L1.7` — Recette finale et audit du socle `L1`** *(en attente de validation explicite)* :
+- **`L1.7` — Recette finale et audit du socle `L1`** :
   - Exécution vérifiée des tests obligatoires `T-01` (4/4), `T-02` (5/5), `T-03` (5/5), `T-24` périmètre `L1` (3/3) et `T-25` (14/14).
   - Suite backend complète : **79/79 tests passés**, couverture **88 %** ; frontend `tsc --noEmit` et `vite build` **PASS**.
   - Actualisation de la documentation (`README.md`, `CONTEXT.md`, `CHANGELOG.md`, `docs/04`, `docs/07`, `docs/08`, `docs/09`, `docs/MATRICE_TRACABILITE.md`) alignée sur les chemins réels de `backend/app/` sans modification des décisions gelées.
-  - Verdict : **`ACCEPTABLE AVEC RÉSERVES`** (réserves documentées dans le rapport de recette).
-- **`L1.6` — Sauvegarde et restauration SQLite** *(vérifié `L1.7`, en attente de validation explicite)* :
+  - Verdict : **`ACCEPTABLE AVEC RÉSERVES`** (réserves `R1`–`R5` traitées en `L1.8`).
+- **`L1.6` — Sauvegarde et restauration SQLite** *(validé par le propriétaire — `D10`)* :
   - Modules `backend/app/backup/manifest.py` et `backend/app/backup/manager.py` : sauvegarde à chaud `sqlite3.Connection.backup()`, manifeste strict JSON + SHA-256 (`0o600`), vérification d'intégrité/schéma/permissions, restauration atomique avec instantané `.recovery/` et rollback automatique, exclusion stricte des secrets et documents.
   - Suite `backend/tests/test_backup.py` (`T-02`).
-- **`L1.5` — Journalisation sécurisée** *(vérifié `L1.7`, en attente de validation explicite)* :
+- **`L1.5` — Journalisation sécurisée** *(validé par le propriétaire — `D10`)* :
   - Module `backend/app/core/logging.py` : logs JSONL structurés (`DEBUG`–`CRITICAL`), redaction centralisée récursive et par motifs (secrets, tokens, en-têtes, PEM, emails, exceptions imbriquées), rotation privée `0o600` (`O_NOFOLLOW`) sous XDG `logs/`.
   - Suite `backend/tests/test_logging.py` (complète `T-25`).
 
@@ -24,7 +45,7 @@ Toutes les évolutions notables du projet sont consignées ici par ordre chronol
 ## [Non publié] — 2026-12-21
 
 ### Ajouté
-- **`L1.4` — Sécurité, permissions et Keyring** *(vérifié `L1.7`, en attente de validation explicite)* :
+- **`L1.4` — Sécurité, permissions et Keyring** *(validé par le propriétaire — `D10`)* :
   - Dépendance `keyring>=25.0,<26.0` (installée : `25.7.0`).
   - Interface abstraite `SecretStore` (`backend/app/security/secret_store.py`) et implémentation `LinuxKeyringSecretStore` (`backend/app/security/linux_keyring.py`) filtrée par liste blanche stricte (`SecretService`, `KWallet`, `libsecret`) et strictement *fail-closed* (aucun repli en clair).
   - Moteur central de permissions `PermissionPolicy` (`backend/app/core/permissions.py`) en liste blanche immuable, refus par défaut et refus automatique sur erreur d'évaluation.

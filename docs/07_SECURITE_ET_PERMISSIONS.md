@@ -1,9 +1,9 @@
 # 07 — Sécurité et permissions
 
-> **Statut du document** : Figé (`J0`) — contrôles du socle `L1` vérifiés en `L1.7` (en attente de validation explicite de `L1`)
-> **Version** : 1.2.0
-> **Date** : 22 décembre 2026
-> **État du développement** : Protections `L1` implémentées (`backend/app/security/`, `core/permissions.py`, `core/logging.py`, `backup/`) ; aucune fonctionnalité métier démarrée
+> **Statut du document** : Figé (`J0`) — contrôles du socle `L1` audités et durcis en `L1.8` (en attente de validation finale de `L1` et du test manuel `R3` sur Linux desktop)
+> **Version** : 1.3.0
+> **Date** : 24 décembre 2026
+> **État du développement** : Protections `L1` implémentées (`backend/app/security/`, `core/permissions.py`, `core/logging.py`, `core/process_lock.py` avec `O_NOFOLLOW`, `backup/` avec sauvegarde pré-migration *fail-closed*) ; `H-04` tranchée (SQLite standard + `0o700`/`0o600`, LUKS recommandé) ; aucune fonctionnalité métier démarrée
 
 ---
 

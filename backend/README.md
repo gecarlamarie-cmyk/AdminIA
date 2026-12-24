@@ -1,9 +1,9 @@
-# AdminIA — Backend local (socle `L1` : `L1.2` à `L1.6`)
+# AdminIA — Backend local (socle `L1` : `L1.2` à `L1.8`)
 
 Backend unique Python / FastAPI d’AdminIA, exécuté **localement sur Linux** et lié strictement à **`127.0.0.1`**.
 
-> **Périmètre actuel (`L1.2` à `L1.6`)** : socle FastAPI/Uvicorn local, chemins XDG, verrou d’instance unique, route `GET /api/v1/health`, persistance SQLite WAL/`foreign_keys=ON` avec migrations SHA-256, `SecretStore` adossé au Keyring Linux (*fail-closed*), moteur central de permissions (refus par défaut), validation `Host`, CORS strict, accès local uniquement, vérification des permissions fichiers (`0o700`/`0o600`), journalisation JSON redactée et sauvegarde/restauration SQLite locale (`sqlite3.backup()`, manifeste SHA-256).
-> **Hors `L1.6`** : pas de sauvegarde distante ni synchronisation, pas d’export de secrets, pas d’OAuth, pas de Gmail/Calendar, pas d’OpenRouter, aucune fonctionnalité métier.
+> **Périmètre actuel (`L1.2` à `L1.8`)** : socle FastAPI/Uvicorn local, chemins XDG, verrou d’instance unique (`O_NOFOLLOW`, `0o600`), route `GET /api/v1/health`, persistance SQLite WAL/`foreign_keys=ON` avec migrations SHA-256 (`schema_migrations`, `app_settings`, `audit_events`) et sauvegarde automatique pré-migration (*fail-closed*), `SecretStore` adossé au Keyring Linux (*fail-closed*), moteur central de permissions (refus par défaut), validation `Host`, CORS strict, accès local uniquement, vérification des permissions fichiers (`0o700`/`0o600`), journalisation JSON redactée et sauvegarde/restauration SQLite locale (`sqlite3.backup()`, manifeste SHA-256).
+> **Hors `L1`** : pas de sauvegarde distante ni synchronisation, pas d’export de secrets, pas d’OAuth, pas de Gmail/Calendar, pas d’OpenRouter, aucune fonctionnalité métier.
 
 ---
 
@@ -60,8 +60,10 @@ Respect strict de `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CAC
   - `PRAGMA busy_timeout = 5000` (5 s par défaut, borné entre `1` et `60000` ms) ;
   - `PRAGMA synchronous = NORMAL` (`NORMAL`, `FULL` ou `EXTRA` uniquement ; `OFF` interdit).
 - **Migrations versionnées** (`app/db/migrations.py` & `app/db/schema/`) :
-  - Format strict `NNN_description_snake_case.sql` (ex. `001_init_schema_migrations.sql`).
-  - Table technique `schema_migrations` (`version`, `applied_at` UTC ISO-8601, `checksum` SHA-256).
+  - Format strict `NNN_description_snake_case.sql` :
+    - `001_init_schema_migrations.sql` (`schema_migrations`) ;
+    - `002_init_settings_and_audit.sql` (`app_settings`, `audit_events` — tables techniques minimales, aucun secret).
+  - Sauvegarde automatique pré-migration (*fail-closed*) : si une base déjà initialisée possède des migrations en attente, un snapshot vérifié `pre-migration-*` est créé via `BackupManager` dans `backups/` avant d’appliquer la moindre migration.
   - Exécution atomique (`BEGIN IMMEDIATE` / `COMMIT` / `ROLLBACK`) sans `executescript()`.
   - Idempotence garantie : une migration déjà appliquée est ignorée uniquement si son empreinte SHA-256 est identique (rejet *fail-closed* en cas d’altération ou de migration orpheline).
   - Interdiction explicite de désactiver `PRAGMA foreign_keys` dans une migration.
@@ -89,6 +91,27 @@ python -c "from app.core.config import load_settings; from app.core.paths import
   - `SecurityHeadersMiddleware` : `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`.
 - **Permissions fichiers** (`app/security/file_permissions.py`) :
   - Audit et durcissement au démarrage (`0o700` répertoires, `0o600` fichiers sensibles incluant les logs), rejet des liens symboliques et des propriétaires étrangers.
+- **Protocole de validation manuelle Keyring Linux desktop (`R3`, valeur factice uniquement)** :
+  - Ne jamais utiliser de vrai secret ni de clé API. Exécuter sur une session Linux disposant d’un démon `SecretService` (`gnome-keyring` / `libsecret`) ou `KWallet` actif :
+
+```bash
+source .venv/bin/activate
+python -c "
+from app.security.linux_keyring import LinuxKeyringSecretStore
+store = LinuxKeyringSecretStore(service_name='adminia-selftest')
+key = 'selftest_dummy_key'
+expected = 'dummy-non-secret-value-12345'
+store.check_availability()
+store.set_secret(key, expected)
+assert store.exists(key) is True
+assert store.get_secret(key) == expected
+store.delete_secret(key)
+assert store.exists(key) is False
+print('KEYRING_DESKTOP_SELFTEST=OK')
+"
+```
+
+  - Vérifier également qu’en l’absence de bus D-Bus (`DBUS_SESSION_BUS_ADDRESS="" python ...`) ou trousseau verrouillé, `check_availability()` / `get_secret()` lève explicitement `SecretStoreUnavailableError` (*fail-closed*). Ne transmettre que le retour binaire `OK` / `KO`.
 
 ## Journalisation sécurisée (`L1.5`)
 

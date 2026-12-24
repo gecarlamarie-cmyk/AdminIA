@@ -63,7 +63,7 @@ def test_health_endpoint_via_lifespan_and_asgi_client(test_settings: Settings) -
         # Aucun chemin interne ni secret divulgué.
         assert str(test_settings.data_dir) not in response.text
         assert application.state.process_lock.is_held
-        assert application.state.schema_version == "001_init_schema_migrations"
+        assert application.state.schema_version == "002_init_settings_and_audit"
         assert application.state.paths.database_file.is_file()
         assert application.state.db_manager.open_connection_count == 0
 

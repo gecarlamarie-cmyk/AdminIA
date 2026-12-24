@@ -2,7 +2,7 @@
 
 Ce dossier regroupe les décisions d'architecture structurantes (*Architecture Decision Records*) d'AdminIA.
 
-> **Statut global** : Architecture cible figée pour le jalon `J0` ; **en attente de validation explicite avant implémentation de `L1`**.
+> **Statut global** : Architecture cible figée (`J0`), socle `L1` implémenté et corrigé en `L1.8` (`H-04` actée dans `ADR-003`) ; en attente de validation finale de `L1` avant `L2`.
 
 | ID | Titre | Statut |
 |----|-------|--------|

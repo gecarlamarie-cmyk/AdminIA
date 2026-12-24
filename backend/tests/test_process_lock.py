@@ -82,3 +82,34 @@ def test_release_is_idempotent(tmp_path: Path) -> None:
     lock.release()
     lock.release()
     assert not lock.is_held
+
+
+@pytest.mark.T03
+def test_lock_rejects_symlink_target(tmp_path: Path) -> None:
+    real_file = tmp_path / "real.lock"
+    real_file.write_text("existing\n", encoding="ascii")
+    symlink_lock = tmp_path / "adminia.lock"
+    symlink_lock.symlink_to(real_file)
+
+    lock = ProcessLock(symlink_lock)
+    with pytest.raises(ProcessLockError, match="Lien symbolique"):
+        lock.acquire()
+    assert not lock.is_held
+    assert real_file.read_text(encoding="ascii") == "existing\n"
+
+
+@pytest.mark.T03
+def test_lock_fails_closed_if_fchmod_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lock_file = tmp_path / "adminia.lock"
+
+    def _boom(_fd: int, _mode: int) -> None:
+        raise OSError("chmod denied")
+
+    monkeypatch.setattr(os, "fchmod", _boom)
+    lock = ProcessLock(lock_file)
+    with pytest.raises(ProcessLockError, match="0o600"):
+        lock.acquire()
+    assert not lock.is_held

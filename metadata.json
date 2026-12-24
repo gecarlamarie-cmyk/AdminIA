@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "AdminIA",
+  "description": "Assistant personnel local sécurisé sur Linux (socle technique L1).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

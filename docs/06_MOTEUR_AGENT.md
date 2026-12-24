@@ -1,9 +1,9 @@
 # 06 — Moteur d'agent et orchestrateur central
 
-> **Statut du document** : Finalisé pour validation (Phase de conception uniquement)
-> **Version** : 1.0.0
-> **Date** : 21 décembre 2026
-> **État du développement** : Non démarré (en attente de validation explicite)
+> **Statut du document** : Figé (`J0`) — aligné sur l'état du socle `L1.8`
+> **Version** : 1.1.0
+> **Date** : 24 décembre 2026
+> **État du développement** : Non démarré (prévu à partir du lot `L4`, après validation finale de `L1`)
 
 ---
 

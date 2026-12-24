@@ -1,9 +1,9 @@
 # 05 — Modèle de données (SQLite)
 
-> **Statut du document** : Finalisé pour validation (Phase de conception uniquement)
-> **Version** : 1.0.0
-> **Date** : 21 décembre 2026
-> **État du développement** : Non démarré (aucun schéma exécuté, aucune base créée)
+> **Statut du document** : Figé (`J0`) — aligné sur l'état du socle `L1.8`
+> **Version** : 1.1.0
+> **Date** : 24 décembre 2026
+> **État du développement** : Migrations techniques `001_init_schema_migrations` et `002_init_settings_and_audit` (`app_settings`, `audit_events`) implémentées en `L1` ; tables métier (`L2`–`L5`) non démarrées
 
 ---
 

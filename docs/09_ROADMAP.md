@@ -1,9 +1,9 @@
 # 09 — Roadmap de développement
 
-> **Statut du document** : Gel d'architecture `J0` validé — recette `L1.7` réalisée (`ACCEPTABLE AVEC RÉSERVES`)
-> **Version** : 1.2.0
-> **Date** : 22 décembre 2026
-> **État du développement** : **`L1.1`–`L1.6` LIVRÉS, `L1.7` AUDITÉ — EN ATTENTE DE VALIDATION EXPLICITE DE `L1` AVANT `L2`**
+> **Statut du document** : Gel d'architecture `J0` validé — corrections `L1.8` appliquées (en attente de validation finale de `L1`)
+> **Version** : 1.3.0
+> **Date** : 24 décembre 2026
+> **État du développement** : **`L1.1`–`L1.6` VALIDÉS, `L1.8` EXÉCUTÉ — EN ATTENTE DE VALIDATION FINALE `L1` (ET RETOUR `R3`) AVANT `L2`**
 
 ---
 
@@ -19,8 +19,8 @@
 ## 2. Jalons du MVP (J0 à J7 / lots L1 à L7)
 
 ### J0 — Validation documentaire et gel de l'architecture *(étape courante)*
-- **Décisions figées** : `H-01` (React 19 / Vite / TypeScript comme frontend local), `H-03` (Keyring Linux via `SecretStore`, *fail-closed*), `H-06` (OpenRouter premier fournisseur IA prévu, architecture multi-fournisseurs), `H-08` (Linux système cible principal).
-- **Décisions maintenues ouvertes** : `H-02`, `H-04`, `H-05`, `H-09` (inchangées) et `H-07` (comparaison `asyncio` / `APScheduler` reportée à la conception de `L2`).
+- **Décisions figées** : `H-01` (React 19 / Vite / TypeScript comme frontend local), `H-03` (Keyring Linux via `SecretStore`, *fail-closed*), `H-04` (SQLite standard + permissions `0o600`, validée en `L1.8`), `H-06` (OpenRouter premier fournisseur IA prévu, architecture multi-fournisseurs), `H-08` (Linux système cible principal).
+- **Décisions maintenues ouvertes** : `H-02`, `H-05`, `H-09` (inchangées) et `H-07` (comparaison `asyncio` / `APScheduler` reportée à la conception de `L2`).
 - **Livrable** : documentation cohérente, ADR actualisées/ajoutées, périmètre `L1` gelé, attente de validation explicite de l'utilisateur avant toute implémentation de `L1`.
 - **Aucun code produit tant que J0 n'est pas validé.**
 
@@ -40,7 +40,7 @@
   11. Tests **`T-01`, `T-02`, `T-03`, `T-24` et `T-25`**.
 - **Exclusions strictes de `L1`** : aucune tâche, aucun rappel, aucune comparaison/implémentation `asyncio`/`APScheduler`, aucun document, aucune intégration OpenRouter/IA, aucun connecteur Google, aucune vue métier React.
 - **Critère de sortie** : tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25` verts et validation explicite avant `L2`.
-- **État à la recette `L1.7` (22/12/2026)** : points 1–11 implémentés et tests obligatoires verts (**`79/79`** pytest, **88 %** de couverture). Écart documenté : seule `schema_migrations` est créée à ce stade (`app_settings` et `audit_events` restent à arbitrer/ajouter avant usage métier). En attente de validation explicite de `L1`.
+- **État à l'issue de `L1.8` (24/12/2026)** : points 1–11 implémentés, migration `002` (`app_settings`, `audit_events`) ajoutée, sauvegarde pré-migration *fail-closed* active, CI minimale `.github/workflows/ci.yml` ajoutée, résidus template nettoyés. Réserves restantes documentées dans `docs/rapports/RECETTE_L1.8.md` (`R1` dépôt public accepté temporairement ; `R3` en attente du test manuel Linux desktop).
 
 ### L2 (J2) — Services déterministes : Tâches, Rappels et Notifications locales
 - **Prérequis préalable** : validation explicite de `L1` + **comparaison documentée `asyncio` / `APScheduler` et décision définitive sur `H-07`** + arbitrage `H-02`.

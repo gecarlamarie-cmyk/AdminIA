@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import secrets
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -71,6 +72,7 @@ class MigrationResult:
     applied_versions: tuple[str, ...]
     skipped_versions: tuple[str, ...]
     current_version: str | None
+    pre_migration_backup_path: Path | None = None
 
 
 def _utc_now_iso() -> str:
@@ -225,11 +227,62 @@ _DISABLE_FK_RE = re.compile(
 )
 
 
+def _resolve_main_db_path(conn: sqlite3.Connection) -> Path | None:
+    """Retourne le chemin fichier absolu de la base SQLite `main` (ou None si en mémoire)."""
+    try:
+        rows = conn.execute("PRAGMA database_list").fetchall()
+    except sqlite3.Error as exc:
+        raise MigrationError(f"Impossible d'identifier le fichier SQLite actif : {exc}") from exc
+    for row in rows:
+        if len(row) >= 3 and str(row[1]) == "main":
+            raw_path = str(row[2] or "").strip()
+            if not raw_path:
+                return None
+            return Path(raw_path)
+    return None
+
+
+def _has_non_migration_tables(conn: sqlite3.Connection) -> bool:
+    """Indique si la base contient déjà des tables autres que schema_migrations."""
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master "
+        "WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations' "
+        "LIMIT 1"
+    ).fetchone()
+    return row is not None
+
+
+def _create_pre_migration_backup(conn: sqlite3.Connection, backups_dir: Path) -> Path | None:
+    """Crée une sauvegarde vérifiée avant migration sur une base existante (fail-closed)."""
+    db_path = _resolve_main_db_path(conn)
+    if db_path is None or not db_path.is_file():
+        return None
+
+    from app.backup.manager import BackupError, BackupManager
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dt%H%M%Sz")
+    backup_id = f"pre-migration-{stamp}-{secrets.token_hex(4)}"
+    try:
+        result = BackupManager(backups_dir).create_backup(db_path, backup_id=backup_id)
+    except (BackupError, OSError, ValueError) as exc:
+        raise MigrationError(
+            f"Échec de la sauvegarde préalable avant migration (abandon fail-closed) : {exc}"
+        ) from exc
+    return result.backup_dir
+
+
 def apply_migrations(
     conn: sqlite3.Connection,
     schema_dir: Path | None = None,
+    *,
+    pre_migration_backup_dir: Path | None = None,
 ) -> MigrationResult:
-    """Applique de façon idempotente et atomique les migrations SQL manquantes."""
+    """Applique de façon idempotente et atomique les migrations SQL manquantes.
+
+    Si `pre_migration_backup_dir` est fourni et qu'une base déjà initialisée (ou contenant
+    d'autres tables) doit recevoir de nouvelles migrations, une sauvegarde complète vérifiée
+    est créée au préalable (comportement fail-closed si la sauvegarde échoue).
+    """
     migrations = discover_migrations(schema_dir)
     applied = get_applied_migrations(conn)
 
@@ -240,6 +293,14 @@ def apply_migrations(
             "La base contient des migrations absentes du code source : "
             + ", ".join(orphaned)
         )
+
+    pending = [m for m in migrations if m.version not in applied]
+    pre_migration_backup_path: Path | None = None
+    if pending and pre_migration_backup_dir is not None:
+        if applied or _has_non_migration_tables(conn):
+            pre_migration_backup_path = _create_pre_migration_backup(
+                conn, pre_migration_backup_dir
+            )
 
     applied_now: list[str] = []
     skipped: list[str] = []
@@ -290,6 +351,7 @@ def apply_migrations(
         applied_versions=tuple(applied_now),
         skipped_versions=tuple(skipped),
         current_version=current_version,
+        pre_migration_backup_path=pre_migration_backup_path,
     )
 
 
@@ -298,9 +360,14 @@ def initialize_database(
     *,
     config: DatabaseConnectionConfig | None = None,
     schema_dir: Path | None = None,
+    pre_migration_backup_dir: Path | None = None,
 ) -> MigrationResult:
     """Initialise la base SQLite (WAL, foreign_keys=ON, 0o600) et applique les migrations."""
     with DatabaseManager(db_path=db_path, config=config) as manager:
         manager.initialize()
         with manager.connection() as conn:
-            return apply_migrations(conn, schema_dir=schema_dir)
+            return apply_migrations(
+                conn,
+                schema_dir=schema_dir,
+                pre_migration_backup_dir=pre_migration_backup_dir,
+            )

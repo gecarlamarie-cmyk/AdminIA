@@ -1,9 +1,9 @@
 # 08 — Stratégie de tests
 
-> **Statut du document** : Figé (`J0`) — campagne `L1` exécutée en `L1.7` (en attente de validation explicite de `L1`)
-> **Version** : 1.2.0
-> **Date** : 22 décembre 2026
-> **État du développement** : Tests `L1` implémentés et exécutés (`79/79` pytest verts, couverture `88 %`) ; tests métier `T-04`–`T-23` et `T-26` prévus en `L2`–`L6`
+> **Statut du document** : Figé (`J0`) — campagne `L1` réexécutée en `L1.8` (en attente de validation finale de `L1`)
+> **Version** : 1.3.0
+> **Date** : 24 décembre 2026
+> **État du développement** : Tests `L1` implémentés et exécutés (`83/83` pytest verts, couverture `88 %`) ; tests métier `T-04`–`T-23` et `T-26` prévus en `L2`–`L6`
 
 ---
 
@@ -80,13 +80,13 @@ La stratégie de tests garantit que l'implémentation future d'AdminIA reste :
 
 Seuls les tests suivants appartiennent au lot `L1` (aucun test métier, rappel, document, IA/OpenRouter ou Google dans `L1`) :
 
-| Test | Exigence couverte dans `L1` | Critère de passage | Résultat `L1.7` (22/12/2026) |
+| Test | Exigence couverte dans `L1` | Critère de passage | Résultat `L1.8` (24/12/2026) |
 |------|-----------------------------|--------------------|------------------------------|
-| `T-01` | SQLite WAL, `PRAGMA foreign_keys = ON`, migrations initiales | Migrations appliquées à neuf et réappliquées de façon idempotente | **PASS** (`4/4` — `test_database.py`) |
+| `T-01` | SQLite WAL, `PRAGMA foreign_keys = ON`, migrations `001` & `002` (`app_settings`, `audit_events`), sauvegarde pré-migration *fail-closed* | Migrations appliquées à neuf, réappliquées de façon idempotente, contraintes JSON/`actor` et sauvegarde pré-migration vérifiées | **PASS** (`6/6` — `test_database.py`) |
 | `T-02` | Service de sauvegarde et restauration | Backup à chaud via `sqlite3.backup()`, rejet altération SHA-256, restauration vérifiée (`integrity_check == ok`), zéro secret dans l'archive | **PASS** (`5/5` — `test_backup.py`) |
-| `T-03` | Verrouillage de processus unique | Lancement concurrent d'une seconde instance refusé proprement | **PASS** (`5/5` — `test_process_lock.py`, `test_health_and_lifespan.py`) |
+| `T-03` | Verrouillage de processus unique (`O_NOFOLLOW`, `fchmod 0o600` *fail-closed*) | Lancement concurrent refusé proprement ; symlink et échec `fchmod` rejetés | **PASS** (`7/7` — `test_process_lock.py`, `test_health_and_lifespan.py`) |
 | `T-24` | Sécurité réseau locale (`127.0.0.1`, Host, CORS) | Refus de liaison non-loopback par défaut, rejet origine CORS étrangère et en-tête `Host` non autorisé | **PASS** (`3/3` — `test_security.py` ; contrôle SSRF `base_url` prévu en `L4`) |
-| `T-25` | Journalisation JSON avec redaction + `SecretStore` / Keyring Linux *fail-closed* | Aucun secret en clair dans logs/SQLite/réponses ; refus *fail-closed* si Keyring Linux indisponible | **PASS** (`14/14` — `test_logging.py`, `test_security.py` ; démon D-Bus absent vérifié en *fail-closed*) |
+| `T-25` | Journalisation JSON avec redaction, table `audit_events` + `SecretStore` / Keyring Linux *fail-closed* | Aucun secret en clair dans logs/SQLite/réponses ; refus *fail-closed* si Keyring Linux indisponible | **PASS** (`14/14` — `test_logging.py`, `test_security.py` ; démon D-Bus absent vérifié en *fail-closed*, essai réel desktop `R3` en attente du propriétaire) |
 
 ---
 

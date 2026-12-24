@@ -1,9 +1,9 @@
 # 04 — Architecture technique
 
-> **Statut du document** : Architecture cible figée (`J0`) — socle `L1` audité (`L1.7`), en attente de validation explicite de `L1`
-> **Version** : 1.2.0
-> **Date** : 22 décembre 2026
-> **État du développement** : Socle `L1` implémenté dans `backend/` (`L1.1`–`L1.6`) ; aucun module métier (`L2`–`L6`) démarré
+> **Statut du document** : Architecture cible figée (`J0`) — socle `L1` corrigé en `L1.8` (en attente de validation finale de `L1`)
+> **Version** : 1.3.0
+> **Date** : 24 décembre 2026
+> **État du développement** : Socle `L1` implémenté dans `backend/` (`L1.1`–`L1.8`) ; aucun module métier (`L2`–`L6`) démarré
 
 ---
 
@@ -23,7 +23,7 @@
 
 ### 1.2 Options techniques encore ouvertes (non figées)
 - **Bibliothèque de notifications OS (`H-02`)** : inchangée (abstraction permettant `plyer` / `desktop-notifier` / API natives OS avec repli garanti vers le centre in-app).
-- **Chiffrement au repos (`H-04`)** : inchangée (SQLite standard avec permissions OS strictes vs SQLCipher + chiffrement applicatif AES-GCM).
+- **Chiffrement au repos (`H-04`, validée en `L1.8`)** : **SQLite standard protégé par permissions OS strictes (`0o700`/`0o600`)** retenu pour le MVP (secrets isolés dans Keyring Linux ; chiffrement complet du disque LUKS recommandé au niveau OS Linux).
 - **OCR pour PDF scannés (`H-05`)** : inchangée (non requis au MVP vs OCR local optionnel).
 - **Ordonnanceur interne de rappels (`H-07`)** : **comparaison `asyncio` / `APScheduler` à conduire avant décision définitive à la conception de `L2`**. Aucune implémentation de rappels dans `L1`.
 - **Packaging local final (`H-09`)** : inchangée (script de lancement Python/uv vs binaire desktop / Tauri en phase ultérieure).
@@ -32,7 +32,7 @@
 
 ## 2. Vue logique des couches backend
 
-> **Correspondance réelle du socle `L1` (`backend/app/`)** : `main.py`, `api/health.py`, `core/{config,paths,process_lock,permissions,logging}.py`, `db/{connection,migrations}.py`, `db/schema/001_init_schema_migrations.sql`, `security/{secret_store,linux_keyring,http_security,file_permissions}.py`, `backup/{manifest,manager}.py`. L'arborescence ci-dessous représente la cible complète MVP (`L1`–`L6`).
+> **Correspondance réelle du socle `L1` (`backend/app/`)** : `main.py`, `api/health.py`, `core/{config,paths,process_lock,permissions,logging}.py`, `db/{connection,migrations}.py`, `db/schema/{001_init_schema_migrations,002_init_settings_and_audit}.sql`, `security/{secret_store,linux_keyring,http_security,file_permissions}.py`, `backup/{manifest,manager}.py`. L'arborescence ci-dessous représente la cible complète MVP (`L1`–`L6`).
 
 ```text
 adminia/ (arborescence cible indicative MVP — seuls les modules L1 sont créés)

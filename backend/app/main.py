@@ -57,7 +57,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             db_manager.initialize()
             with db_manager.connection() as conn:
-                migration_result = apply_migrations(conn)
+                migration_result = apply_migrations(
+                    conn,
+                    pre_migration_backup_dir=paths.backups_dir,
+                )
             enforce_private_permissions(paths)
 
             application.state.settings = resolved_settings

@@ -36,15 +36,25 @@ class ProcessLock:
 
         self.lock_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
 
-        fd = os.open(
-            self.lock_path,
-            os.O_CREAT | os.O_RDWR,
-            0o600,
-        )
+        flags = os.O_CREAT | os.O_RDWR
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        try:
+            fd = os.open(self.lock_path, flags, 0o600)
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise ProcessLockError(
+                    "Lien symbolique interdit pour le fichier de verrou d'instance."
+                ) from exc
+            raise ProcessLockError("Impossible d'ouvrir le fichier de verrou d'instance.") from exc
+
         try:
             os.fchmod(fd, 0o600)
-        except OSError:
-            pass
+        except OSError as exc:
+            os.close(fd)
+            raise ProcessLockError(
+                "Impossible d'appliquer les permissions privées (0o600) au verrou d'instance."
+            ) from exc
 
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)

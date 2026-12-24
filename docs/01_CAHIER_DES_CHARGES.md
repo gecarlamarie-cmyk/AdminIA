@@ -1,9 +1,9 @@
 # 01 — Cahier des charges AdminIA (MVP)
 
-> **Statut du document** : Finalisé pour validation (Phase de conception uniquement)
-> **Version** : 1.0.0
-> **Date** : 21 décembre 2026
-> **État du développement** : Non démarré (en attente de validation explicite)
+> **Statut du document** : Figé (`J0`) — socle `L1` corrigé en `L1.8` (en attente de validation finale de `L1`)
+> **Version** : 1.1.0
+> **Date** : 24 décembre 2026
+> **État du développement** : Socle `L1` implémenté (`L1.1`–`L1.8`) ; lots métier `L2`–`L7` non démarrés
 
 ---
 
@@ -170,7 +170,7 @@ Chaque exigence dispose d'un identifiant unique (`EF-xx` pour les exigences fonc
 | **H-01** | Technologie d'interface utilisateur (frontend) | **React 19 / Vite / TypeScript** conservé comme frontend local (aucune logique métier sensible dans le frontend ; cf. [ADR-010](./adr/ADR-010-frontend-react-vite-typescript.md)) | **Validée (J0)** |
 | **H-02** | Mécanisme de notifications système OS | Abstraction permettant `plyer` / `desktop-notifier` / API natives OS avec repli obligatoire vers le centre in-app | Ouverte |
 | **H-03** | Coffre de secrets local | Abstraction `SecretStore` avec **Keyring Linux** comme implémentation principale ; comportement **fail-closed** si le Keyring est indisponible (cf. [ADR-011](./adr/ADR-011-coffre-secrets-keyring-linux.md)) | **Validée (J0)** |
-| **H-04** | Chiffrement au repos de SQLite et des documents | SQLite standard protégé par permissions OS (simple) vs SQLCipher + chiffrement applicatif AES-GCM | Ouverte |
+| **H-04** | Chiffrement au repos de SQLite et des documents | **SQLite standard protégé par permissions OS (`0o700`/`0o600`)** retenu pour le MVP (secrets isolés dans Keyring Linux ; chiffrement disque OS LUKS recommandé) | **Validée (`L1.8`)** |
 | **H-05** | OCR pour PDF scannés et images | Non requis au MVP (PDF natifs uniquement) vs OCR local optionnel (ex. Tesseract) | Ouverte |
 | **H-06** | Fournisseur IA initial par défaut | **OpenRouter** comme premier fournisseur IA prévu, derrière l'architecture multi-fournisseurs `LLMProviderConnector` (aucune intégration IA en `L1` ; cf. [ADR-006](./adr/ADR-006-fournisseur-ia-configurable.md)) | **Validée (J0)** |
 | **H-07** | Ordonnanceur interne de rappels | Comparaison `asyncio` (boucle asynchrone persistée en SQLite) / `APScheduler` avant décision définitive | Ouverte — décision reportée à la conception de `L2` |

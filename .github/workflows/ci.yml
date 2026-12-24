@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend FastAPI (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Installer le backend et les dépendances de test
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Exécuter la suite pytest (hors ligne)
+        env:
+          ADMINIA_ENVIRONMENT: test
+        run: pytest tests -v --strict-markers
+
+  frontend:
+    name: Frontend React/Vite (typecheck & build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Configurer Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Installer les dépendances frontend (lockfile figé)
+        run: bun install --frozen-lockfile
+
+      - name: Vérifier les types TypeScript (mode strict)
+        run: bun run lint
+
+      - name: Construire le bundle Vite
+        run: bun run build

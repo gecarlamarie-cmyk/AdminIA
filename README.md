@@ -1,7 +1,7 @@
 # AdminIA
 
-> **Statut actuel : Lot `L1` implémenté (`L1.1` à `L1.6`) — Recette finale `L1.7` réalisée (`ACCEPTABLE AVEC RÉSERVES`), en attente de validation explicite de `L1`.**
-> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`79/79` tests `pytest` verts, couverture `88 %`, `tsc --noEmit` et `vite build` verts). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est démarrée. Voir [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md) pour la reprise.
+> **Statut actuel : Lot `L1` validé (`L1.1` à `L1.8`) — Test réel Keyring Linux (`R3`) reporté à la création du paquet `.deb`.**
+> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`83/83` tests `pytest` verts, couverture `88 %`, `tsc --noEmit` strict et `vite build` verts sans warning). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est démarrée. Voir [docs/rapports/RECETTE_L1.8.md](./docs/rapports/RECETTE_L1.8.md), [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 
@@ -83,8 +83,9 @@
 | [docs/MATRICE_TRACABILITE.md](./docs/MATRICE_TRACABILITE.md) | Traçabilité Exigences ↔ Composants ↔ Données ↔ Permissions ↔ Tests ↔ Jalons |
 | [docs/adr/README.md](./docs/adr/README.md) | Décisions d'architecture (`ADR-001` à `ADR-011`) |
 | [backend/README.md](./backend/README.md) | Installation Linux, configuration `ADMINIA_*`, lancement, arrêt et tests du backend |
-| [CONTEXT.md](./CONTEXT.md) | État de reprise, résultats de tests `L1.7` et reste à faire (`L2`–`L7`) |
-| [CHANGELOG.md](./CHANGELOG.md) | Historique chronologique des livraisons (`J0`, `L1.1`–`L1.7`) |
+| [docs/rapports/RECETTE_L1.8.md](./docs/rapports/RECETTE_L1.8.md) | Rapport de recette consolidé `L1.7` / `L1.8`, décisions `D1`–`D10` et réserves résiduelles |
+| [CONTEXT.md](./CONTEXT.md) | État de reprise, résultats de tests `L1.8` et reste à faire (`L2`–`L7`) |
+| [CHANGELOG.md](./CHANGELOG.md) | Historique chronologique des livraisons (`J0`, `L1.1`–`L1.8`) |
 | [.github/copilot-instructions.md](./.github/copilot-instructions.md) | Règles impératives et prompts par lot pour GitHub Copilot Agent |
 
 ---
@@ -92,7 +93,7 @@
 ## Utilisation du dépôt
 
 1. Consulter [CONTEXT.md](./CONTEXT.md) pour voir l'état exact d'avancement et les tâches restantes avant de reprendre.
-2. Suivre [backend/README.md](./backend/README.md) pour installer, configurer, lancer et tester le backend local (`127.0.0.1`).
-3. Respecter les portes de validation : `L1` (recette `L1.7`) attend la validation explicite de l'utilisateur avant tout démarrage de `L2`.
+2. Suivre [backend/README.md](./backend/README.md) pour installer, configurer, lancer, tester le backend local (`127.0.0.1`) et exécuter l'auto-test Keyring Linux (`R3`).
+3. Respecter les portes de validation : `L1` est validé (`R3` reporté à la création du `.deb`) ; `L2` peut démarrer sur instruction explicite du propriétaire.
 
 > **Note sécurité** : ne jamais commiter de clés API, jetons OAuth, fichiers `credentials.json`, bases SQLite locales ou documents personnels dans ce dépôt.

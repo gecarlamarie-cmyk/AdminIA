@@ -119,33 +119,165 @@ def test_reopen_database_preserves_wal_and_enforces_foreign_keys_every_connectio
 @pytest.mark.T01
 def test_migrations_initial_run_idempotency_and_no_business_tables(tmp_path: Path) -> None:
     db_path = tmp_path / "data" / "adminia.db"
+    backups_dir = tmp_path / "backups"
 
-    first = initialize_database(db_path)
-    assert first.applied_versions == ("001_init_schema_migrations",)
+    expected_versions = (
+        "001_init_schema_migrations",
+        "002_init_settings_and_audit",
+    )
+
+    first = initialize_database(db_path, pre_migration_backup_dir=backups_dir)
+    assert first.applied_versions == expected_versions
     assert first.skipped_versions == ()
-    assert first.current_version == "001_init_schema_migrations"
+    assert first.current_version == "002_init_settings_and_audit"
+    # Base vierge : aucune sauvegarde pré-migration inutile.
+    assert first.pre_migration_backup_path is None
 
-    sql_text = (DEFAULT_SCHEMA_DIR / "001_init_schema_migrations.sql").read_text(encoding="utf-8")
-    expected_checksum = _sha256(sql_text)
+    expected_checksums = {
+        version: _sha256((DEFAULT_SCHEMA_DIR / f"{version}.sql").read_text(encoding="utf-8"))
+        for version in expected_versions
+    }
 
     with DatabaseManager(db_path).connection() as conn:
-        # Aucune table métier prématurée : seule schema_migrations doit exister.
-        assert _user_tables(conn) == {"schema_migrations"}
+        # Aucune table métier prématurée : seules les 3 tables techniques L1 doivent exister.
+        assert _user_tables(conn) == {"schema_migrations", "app_settings", "audit_events"}
         applied_before = get_applied_migrations(conn)
-        assert list(applied_before.keys()) == ["001_init_schema_migrations"]
-        entry = applied_before["001_init_schema_migrations"]
-        assert entry.checksum == expected_checksum
-        assert re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", entry.applied_at)
+        assert list(applied_before.keys()) == list(expected_versions)
+        for version in expected_versions:
+            entry = applied_before[version]
+            assert entry.checksum == expected_checksums[version]
+            assert re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", entry.applied_at)
 
-    # Seconde exécution : idempotente, aucune réexécution et horodatage inchangé.
-    second = initialize_database(db_path)
+    # Seconde exécution : idempotente, aucune réexécution et horodatages inchangés.
+    second = initialize_database(db_path, pre_migration_backup_dir=backups_dir)
     assert second.applied_versions == ()
-    assert second.skipped_versions == ("001_init_schema_migrations",)
-    assert second.current_version == "001_init_schema_migrations"
+    assert second.skipped_versions == expected_versions
+    assert second.current_version == "002_init_settings_and_audit"
+    assert second.pre_migration_backup_path is None
 
     with DatabaseManager(db_path).connection() as conn:
         applied_after = get_applied_migrations(conn)
-        assert applied_after["001_init_schema_migrations"] == entry
+        assert applied_after == applied_before
+
+
+@pytest.mark.T01
+def test_app_settings_and_audit_events_constraints(tmp_path: Path) -> None:
+    db_path = tmp_path / "data" / "constraints.db"
+    initialize_database(db_path)
+
+    with DatabaseManager(db_path).connection() as conn:
+        conn.execute(
+            "INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)",
+            ("timezone", '"Europe/Paris"', "2026-12-24T10:00:00Z"),
+        )
+        conn.execute(
+            "INSERT INTO audit_events "
+            "(id, actor, event_type, target_type, target_id, metadata_json, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                "evt-001",
+                "backend_policy",
+                "permission.denied",
+                "action",
+                "gmail.send",
+                '{"reason": "EXPLICITLY_FORBIDDEN"}',
+                "2026-12-24T10:00:00Z",
+            ),
+        )
+
+        # JSON invalide refusé sur app_settings et audit_events.
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)",
+                ("bad", "{not-json", "2026-12-24T10:00:00Z"),
+            )
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO audit_events "
+                "(id, actor, event_type, metadata_json, created_at) VALUES (?, ?, ?, ?, ?)",
+                ("evt-002", "system", "startup", "{not-json", "2026-12-24T10:00:00Z"),
+            )
+        # Acteur non autorisé refusé sur audit_events.
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO audit_events "
+                "(id, actor, event_type, metadata_json, created_at) VALUES (?, ?, ?, ?, ?)",
+                ("evt-003", "unknown_actor", "startup", "{}", "2026-12-24T10:00:00Z"),
+            )
+        # Clé ou type vide refusés.
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)",
+                ("   ", "{}", "2026-12-24T10:00:00Z"),
+            )
+
+
+@pytest.mark.T01
+def test_pre_migration_backup_created_and_fail_closed(tmp_path: Path) -> None:
+    schema_dir = tmp_path / "schema"
+    schema_dir.mkdir()
+    backups_dir = tmp_path / "backups"
+    db_path = tmp_path / "data" / "upgrade.db"
+
+    # Étape 1 : schéma initial 001 uniquement (base vierge -> pas de snapshot préalable).
+    (schema_dir / "001_init_schema_migrations.sql").write_text(
+        (DEFAULT_SCHEMA_DIR / "001_init_schema_migrations.sql").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    res1 = initialize_database(
+        db_path,
+        schema_dir=schema_dir,
+        pre_migration_backup_dir=backups_dir,
+    )
+    assert res1.applied_versions == ("001_init_schema_migrations",)
+    assert res1.pre_migration_backup_path is None
+
+    # Étape 2 : ajout de 002 -> sauvegarde vérifiée créée automatiquement avant migration.
+    (schema_dir / "002_init_settings_and_audit.sql").write_text(
+        (DEFAULT_SCHEMA_DIR / "002_init_settings_and_audit.sql").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    res2 = initialize_database(
+        db_path,
+        schema_dir=schema_dir,
+        pre_migration_backup_dir=backups_dir,
+    )
+    assert res2.applied_versions == ("002_init_settings_and_audit",)
+    assert res2.pre_migration_backup_path is not None
+    assert res2.pre_migration_backup_path.is_dir()
+    assert res2.pre_migration_backup_path.name.startswith("pre-migration-")
+    assert stat.S_IMODE(res2.pre_migration_backup_path.stat().st_mode) == 0o700
+    assert stat.S_IMODE((res2.pre_migration_backup_path / "manifest.json").stat().st_mode) == 0o600
+    assert stat.S_IMODE((res2.pre_migration_backup_path / "database.sqlite").stat().st_mode) == 0o600
+
+    # Étape 3 : aucune migration pendante -> aucun nouveau snapshot.
+    res3 = initialize_database(
+        db_path,
+        schema_dir=schema_dir,
+        pre_migration_backup_dir=backups_dir,
+    )
+    assert res3.applied_versions == ()
+    assert res3.pre_migration_backup_path is None
+
+    # Étape 4 : échec de sauvegarde (lien symbolique interdit) -> abandon fail-closed.
+    (schema_dir / "003_should_not_apply.sql").write_text(
+        "CREATE TABLE synth_blocked (id TEXT PRIMARY KEY);\n",
+        encoding="utf-8",
+    )
+    real_dir = tmp_path / "real_backups"
+    real_dir.mkdir(mode=0o700)
+    symlink_backups = tmp_path / "symlink_backups"
+    symlink_backups.symlink_to(real_dir)
+
+    with pytest.raises(MigrationError, match="sauvegarde préalable"):
+        initialize_database(
+            db_path,
+            schema_dir=schema_dir,
+            pre_migration_backup_dir=symlink_backups,
+        )
+    with DatabaseManager(db_path).connection() as conn:
+        assert "synth_blocked" not in _user_tables(conn)
+        assert "003_should_not_apply" not in get_applied_migrations(conn)
 
 
 @pytest.mark.T01

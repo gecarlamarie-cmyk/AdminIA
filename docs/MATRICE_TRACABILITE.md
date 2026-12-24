@@ -1,9 +1,9 @@
 # Matrice de traçabilité — AdminIA (MVP)
 
-> **Statut du document** : Figé (`J0`) — couverture du socle `L1` auditée en `L1.7` (en attente de validation explicite de `L1`)
-> **Version** : 1.1.0
-> **Date** : 22 décembre 2026
-> **État du développement** : Socle `L1` implémenté (`T-01`, `T-02`, `T-03`, `T-24` périmètre `L1`, `T-25` : **PASS**) ; lots métier `L2`–`L7` non démarrés
+> **Statut du document** : Figé (`J0`) — couverture du socle `L1` auditée et corrigée en `L1.8` (en attente de validation finale de `L1`)
+> **Version** : 1.2.0
+> **Date** : 24 décembre 2026
+> **État du développement** : Socle `L1` implémenté (`L1.1`–`L1.8` ; `T-01`, `T-02`, `T-03`, `T-24` périmètre `L1`, `T-25` : **PASS** ; `R3` desktop Keyring en attente) ; lots métier `L2`–`L7` non démarrés
 
 ---
 

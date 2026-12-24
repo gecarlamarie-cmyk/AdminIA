@@ -16,4 +16,5 @@ Utiliser **SQLite 3** (fichier local unique en mode **WAL**, `PRAGMA foreign_key
 
 ## Conséquences
 - **Positives** : zéro dépendance serveur, transactions atomiques, sauvegardes cohérentes natives (`sqlite3.backup()`), FTS5 intégré, portabilité totale.
+- **Chiffrement au repos (`H-04`, validée en `L1.8`)** : SQLite standard protégé par permissions OS strictes (`0o700` répertoires, `0o600` fichiers). Les secrets API/OAuth restent strictement hors base (Keyring Linux, `ADR-011`). Le chiffrement disque complet au niveau OS (ex. LUKS) est recommandé pour la protection contre le vol physique.
 - **Critère de réévaluation** : envisager PostgreSQL uniquement si AdminIA devient multi-utilisateurs, serveur distant ou dépasse les capacités de concurrence de SQLite.
