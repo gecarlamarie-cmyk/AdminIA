@@ -1,9 +1,9 @@
 # 01 — Cahier des charges AdminIA (MVP)
 
-> **Statut du document** : Figé (`J0`) — socle `L1` corrigé en `L1.8` (en attente de validation finale de `L1`)
-> **Version** : 1.1.0
-> **Date** : 24 décembre 2026
-> **État du développement** : Socle `L1` implémenté (`L1.1`–`L1.8`) ; L2.0 est documentaire uniquement, lots métier `L2.1`–`L7` non démarrés
+> **Statut du document** : Figé (`J0`) — socle `L1` validé avec réserves ; propositions `H-02`/`H-07` formalisées en `L2.0`
+> **Version** : 1.2.0
+> **Date** : 27 décembre 2026
+> **État du développement** : Socle `L1` validé (`L1.1`–`L1.8.1`, CI distante `R5` en attente) ; cadrage `L2.0` livré (en attente de validation propriétaire avant `L2.1`)
 
 ---
 
@@ -168,12 +168,12 @@ Chaque exigence dispose d'un identifiant unique (`EF-xx` pour les exigences fonc
 | ID | Sujet | Décision / Options | Statut |
 |----|-------|-------------------|--------|
 | **H-01** | Technologie d'interface utilisateur (frontend) | **React 19 / Vite / TypeScript** conservé comme frontend local (aucune logique métier sensible dans le frontend ; cf. [ADR-010](./adr/ADR-010-frontend-react-vite-typescript.md)) | **Validée (J0)** |
-| **H-02** | Mécanisme de notifications système OS | Notification in-app SQLite de référence + adaptateur Linux D-Bus freedesktop optionnel, avec repli non destructeur (cf. [ADR-013](./adr/ADR-013-notifications-in-app-canal-linux-optionnel.md)) | **Validée pour l'architecture (L2.0)** |
+| **H-02** | Mécanisme de notifications système OS | Notification **in-app SQLite** comme source de vérité + adaptateur Linux optionnel `notify-send` en `exec` sans shell (`shell=False`, timeout borné, `skipped`/`failed` non bloquant) ; cf. [ADR-013](./adr/ADR-013-notifications-inapp-et-adaptateur-linux.md) | **Proposée (`L2.0`) — en attente de validation** |
 | **H-03** | Coffre de secrets local | Abstraction `SecretStore` avec **Keyring Linux** comme implémentation principale ; comportement **fail-closed** si le Keyring est indisponible (cf. [ADR-011](./adr/ADR-011-coffre-secrets-keyring-linux.md)) | **Validée (J0)** |
 | **H-04** | Chiffrement au repos de SQLite et des documents | **SQLite standard protégé par permissions OS (`0o700`/`0o600`)** retenu pour le MVP (secrets isolés dans Keyring Linux ; chiffrement disque OS LUKS recommandé) | **Validée (`L1.8`)** |
 | **H-05** | OCR pour PDF scannés et images | Non requis au MVP (PDF natifs uniquement) vs OCR local optionnel (ex. Tesseract) | Ouverte |
 | **H-06** | Fournisseur IA initial par défaut | **OpenRouter** comme premier fournisseur IA prévu, derrière l'architecture multi-fournisseurs `LLMProviderConnector` (aucune intégration IA en `L1` ; cf. [ADR-006](./adr/ADR-006-fournisseur-ia-configurable.md)) | **Validée (J0)** |
-| **H-07** | Ordonnanceur interne de rappels | **`asyncio` natif + worker unique + échéances persistées dans SQLite** ; APScheduler écarté pour L2 (cf. [ADR-012](./adr/ADR-012-ordonnanceur-rappels-asyncio-sqlite.md)) | **Validée (L2.0)** |
+| **H-07** | Ordonnanceur interne de rappels | **`asyncio` natif avec échéances persistées dans SQLite** (zéro dépendance supplémentaire, sans `APScheduler`, horloge injectable) ; cf. [ADR-012](./adr/ADR-012-ordonnanceur-rappels-asyncio.md) | **Proposée (`L2.0`) — en attente de validation** |
 | **H-08** | Système d'exploitation principal de l'utilisateur | **Linux** retenu comme système cible principal | **Validée (J0)** |
 | **H-09** | Packaging local final | Script de lancement Python/uv vs binaire desktop / Tauri en phase ultérieure | Ouverte |
 

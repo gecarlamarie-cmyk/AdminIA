@@ -1,9 +1,9 @@
 # 09 — Roadmap de développement
 
-> **Statut du document** : L2.0 documenté — H-07/H-02 arbitrés, L2.1 reporté sur décision du propriétaire
+> **Statut du document** : Gel d'architecture `J0` validé — `L1` accepté avec réserves (`L1.8.1`), cadrage **`L2.0`** livré (en attente de validation propriétaire avant `L2.1`)
 > **Version** : 1.4.0
-> **Date** : 24 décembre 2026
-> **État du développement** : **`L1.1`–`L1.8` VALIDÉS (`L1` accepté avec réserves), `L1.8.1` VALIDÉ LOCALEMENT — CI DISTANTE À CONFIRMER (`R5`), `R3` REPORTÉ AU `.deb`, `L2.0` DOCUMENTÉ (ADR-012/013), `L2.1` REPORTÉ SUR DÉCISION DU PROPRIÉTAIRE — FK `approval_requests` ABSENTES**
+> **Date** : 27 décembre 2026
+> **État du développement** : **`L1.1`–`L1.8` VALIDÉS (`L1` accepté avec réserves), `L1.8.1` VALIDÉ LOCALEMENT (`R5` CI distante en attente), `L2.0` LIVRÉ (en attente de validation) — `L2.1` NON DÉMARRÉ**
 
 ---
 
@@ -20,7 +20,8 @@
 
 ### J0 — Validation documentaire et gel de l'architecture *(étape courante)*
 - **Décisions figées** : `H-01` (React 19 / Vite / TypeScript comme frontend local), `H-03` (Keyring Linux via `SecretStore`, *fail-closed*), `H-04` (SQLite standard + permissions `0o600`, validée en `L1.8`), `H-06` (OpenRouter premier fournisseur IA prévu, architecture multi-fournisseurs), `H-08` (Linux système cible principal).
-- **Décisions maintenues ouvertes** : `H-05` et `H-09` (inchangées). `H-02` et `H-07` sont arbitrées en L2.0 par ADR-013 et ADR-012.
+- **Décisions proposées en `L2.0` (en attente de validation)** : `H-07` (`asyncio` natif + SQLite, [ADR-012](./adr/ADR-012-ordonnanceur-rappels-asyncio.md)), `H-02` (in-app SQLite + adaptateur Linux `notify-send` sans shell, [ADR-013](./adr/ADR-013-notifications-inapp-et-adaptateur-linux.md)).
+- **Décisions maintenues ouvertes** : `H-05`, `H-09`.
 - **Livrable** : documentation cohérente, ADR actualisées/ajoutées, périmètre `L1` gelé, attente de validation explicite de l'utilisateur avant toute implémentation de `L1`.
 - **Aucun code produit tant que J0 n'est pas validé.**
 
@@ -43,10 +44,10 @@
 - **État à l'issue de `L1.8.1` (24/12/2026)** : points 1–11 implémentés, migration `002` (`app_settings`, `audit_events`) ajoutée, sauvegarde pré-migration *fail-closed* active, résidus template nettoyés, CI minimale `.github/workflows/ci.yml` stabilisée (`backend/tests/__init__.py` + retrait `ADMINIA_ENVIRONMENT: test` global). Tests locaux : `83/83` pytest verts (couverture `88 %`), `tsc --noEmit` strict et `vite build` verts. Réserves maintenues dans `docs/rapports/RECETTE_L1.8.md` : `R1` (dépôt public accepté temporairement), `R2` (levée), `R3` (test réel Keyring desktop reporté au `.deb`), `R4` (levée), `R5` (non résolue : synchronisation Git et CI distante à vérifier sur GitHub).
 
 ### L2 (J2) — Services déterministes : Tâches, Rappels et Notifications locales
-- **Prérequis préalable** : validation explicite de `L1` + L2.0 documenté + validation des ADR-012/013. **L2.1 est reporté sur décision du propriétaire** en raison des FK `approval_requests` absentes ; il sera réexaminé sur nouvelle instruction.
+- **Prérequis préalable** : validation explicite de `L1` (faite avec réserves) + **validation de `L2.0`** (`ADR-012` / `H-07`, `ADR-013` / `H-02`, [docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md](./11_ARCHITECTURE_L2_TACHES_RAPPELS.md)) + arbitrage de la FK `source_approval_id` avant `L2.1`.
+- **État `L2.0` (27/12/2026)** : cadrage technique, audit du socle `L1`, politique temporelle, conception du worker, stratégie d'idempotence et report des récurrences formalisés (aucun code applicatif ni migration créés). **En attente de validation avant `L2.1`.**
 - **Objectif** : disposer d'un outil personnel utile **même sans IA et sans Internet**.
-- **L2.0 (24 décembre 2026)** : audit du code L1, ADR-012 (`asyncio` natif + SQLite), ADR-013 (in-app SQLite + canal Linux D-Bus optionnel) et [architecture L2](./11_ARCHITECTURE_L2.md) rédigés. Aucun code, aucune migration, aucune dépendance. **L2.1 est reporté sur décision du propriétaire et n'est pas démarré.**
-- **Contenu** : CRUD tâches, moteur interne de rappels indépendant de l'IA, reprise sur arrêt (`missed`), `snooze`/`acknowledge`, fuseaux horaires IANA/UTC, service de notifications idempotentes (in-app + adaptateur OS selon `H-02`).
+- **Contenu** : CRUD tâches, moteur interne de rappels ponctuels indépendant de l'IA, reprise sur arrêt (`missed`), `snooze`/`acknowledge`, fuseaux horaires IANA/UTC, service de notifications idempotentes (in-app + adaptateur OS selon `H-02`).
 - **Critère de sortie** : tests `T-04`, `T-06`, `T-07`, `T-08`, `T-09`, `T-10` verts.
 
 ### L3 (J3) — Gestion documentaire locale

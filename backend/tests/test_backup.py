@@ -96,10 +96,11 @@ def test_create_backup_manifest_sha256_permissions_and_no_secrets_or_docs(
     assert manifest.backup_id == result.backup_dir.name
     assert manifest.size_bytes == size_bytes
     assert manifest.sha256 == sha256
-    assert manifest.schema_version == "002_init_settings_and_audit"
+    assert manifest.schema_version == "003_init_tasks_reminders_notifications"
     assert manifest.applied_migrations == (
         "001_init_schema_migrations",
         "002_init_settings_and_audit",
+        "003_init_tasks_reminders_notifications",
     )
     assert manifest.integrity_check == "ok"
     assert manifest.includes_secrets is False
@@ -116,7 +117,7 @@ def test_create_backup_manifest_sha256_permissions_and_no_secrets_or_docs(
     # Vérification complète et listing.
     verified = manager.verify_backup(
         result.backup_dir,
-        expected_schema_version="002_init_settings_and_audit",
+        expected_schema_version="003_init_tasks_reminders_notifications",
     )
     assert verified.actual_sha256 == sha256
     listed = manager.list_backups()
@@ -236,7 +237,7 @@ def test_valid_restore_and_preserve_existing_database_on_failure(tmp_path: Path)
     restore_res = manager.restore_backup(
         backup.backup_dir,
         db_path,
-        expected_schema_version="002_init_settings_and_audit",
+        expected_schema_version="003_init_tasks_reminders_notifications",
     )
     assert _read_synth_items(db_path) == {"a": "v1", "b": "v1"}
     assert restore_res.recovery_backup_path is not None

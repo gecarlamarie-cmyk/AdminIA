@@ -124,12 +124,13 @@ def test_migrations_initial_run_idempotency_and_no_business_tables(tmp_path: Pat
     expected_versions = (
         "001_init_schema_migrations",
         "002_init_settings_and_audit",
+        "003_init_tasks_reminders_notifications",
     )
 
     first = initialize_database(db_path, pre_migration_backup_dir=backups_dir)
     assert first.applied_versions == expected_versions
     assert first.skipped_versions == ()
-    assert first.current_version == "002_init_settings_and_audit"
+    assert first.current_version == "003_init_tasks_reminders_notifications"
     # Base vierge : aucune sauvegarde pré-migration inutile.
     assert first.pre_migration_backup_path is None
 
@@ -139,8 +140,15 @@ def test_migrations_initial_run_idempotency_and_no_business_tables(tmp_path: Pat
     }
 
     with DatabaseManager(db_path).connection() as conn:
-        # Aucune table métier prématurée : seules les 3 tables techniques L1 doivent exister.
-        assert _user_tables(conn) == {"schema_migrations", "app_settings", "audit_events"}
+        # Tables L1 techniques + tables L2.1 autorisées uniquement (aucune table L3-L5).
+        assert _user_tables(conn) == {
+            "schema_migrations",
+            "app_settings",
+            "audit_events",
+            "tasks",
+            "reminders",
+            "notifications",
+        }
         applied_before = get_applied_migrations(conn)
         assert list(applied_before.keys()) == list(expected_versions)
         for version in expected_versions:
@@ -152,7 +160,7 @@ def test_migrations_initial_run_idempotency_and_no_business_tables(tmp_path: Pat
     second = initialize_database(db_path, pre_migration_backup_dir=backups_dir)
     assert second.applied_versions == ()
     assert second.skipped_versions == expected_versions
-    assert second.current_version == "002_init_settings_and_audit"
+    assert second.current_version == "003_init_tasks_reminders_notifications"
     assert second.pre_migration_backup_path is None
 
     with DatabaseManager(db_path).connection() as conn:

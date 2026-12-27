@@ -4,6 +4,28 @@ Toutes les évolutions notables du projet sont consignées ici par ordre chronol
 
 ---
 
+## [Non publié] — 2026-12-27
+
+### Ajouté
+- **`L2.1` — Modèle de données et migrations SQLite** *(livré — en attente de validation avant `L2.2`)* :
+  - **Migration `003_init_tasks_reminders_notifications.sql`** : création des tables `tasks`, `reminders` et `notifications` et des index `idx_tasks_status_due`, `idx_reminders_due`, `idx_notifications_unread` ; réutilisation d'`audit_events` (`002`) sans modification de `001`/`002`.
+  - **Contraintes** : statuts/priorités/origines/types énumérés, `tags_json` (`json_valid` + `json_type = 'array'`), `snooze_count >= 0`, `origin`/`source_approval_id` (FK vers `approval_requests(id)` reportée à `L4`), `idempotency_key UNIQUE NOT NULL`, cohérence `is_read`/`read_at`, FK `reminders.task_id REFERENCES tasks(id) ON DELETE SET NULL`.
+  - **Tests** : ajout de `backend/tests/test_schema_l2.py` (3 tests `@pytest.mark.T01`) ; mise à jour des assertions de version de schéma dans `backend/tests/test_database.py`, `backend/tests/test_health_and_lifespan.py` et `backend/tests/test_backup.py`. *(Note : `backend/.venv` absent après redémarrage du conteneur — exécution `pytest` complète à relancer dans `backend/.venv` ou CI ; schéma, contraintes, FK et mise à niveau sans sauvegarde vérifiés via Python 3.11 / SQLite 3.40.1).*
+- **`L2.0` — Cadrage technique `L2` et arbitrages `H-07` / `H-02`** *(validé par le propriétaire le 27/12/2026)* :
+  - Ajout de `docs/adr/ADR-012-ordonnanceur-rappels-asyncio.md` (`H-07` : `asyncio` natif + scrutation SQLite, zéro dépendance, pas d'`APScheduler`, récurrences reportées post-MVP).
+  - Ajout de `docs/adr/ADR-013-notifications-inapp-et-adaptateur-linux.md` (`H-02` : notification in-app SQLite comme source de vérité + adaptateur optionnel `notify-send` sans shell, `shell=False`, séparateur `--`, timeout borné).
+  - Ajout de `docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md` (audit du code réel, politique temporelle/DST, cycle de vie worker, idempotence transactionnelle, report FK `source_approval_id` à `L4`).
+
+### Corrigé
+- **`L1.8.1` — Stabilisation CI GitHub Actions** *(validé localement ; CI distante `R5` en attente)* :
+  - Création de `backend/tests/__init__.py` (correction `ModuleNotFoundError: No module named 'tests'`).
+  - Retrait de `ADMINIA_ENVIRONMENT: test` global dans `.github/workflows/ci.yml` (correction `test_default_settings_are_strictly_loopback`).
+
+### Modifié
+- **Alignement documentaire (`L2.0` / `L2.1`)** : mise à jour de `ADR-012`, `ADR-013`, `docs/adr/README.md`, `docs/01_CAHIER_DES_CHARGES.md`, `docs/05_MODELE_DONNEES.md`, `docs/09_ROADMAP.md`, `CONTEXT.md` et `CHANGELOG.md`.
+
+---
+
 ## [Non publié] — 2026-12-24
 
 ### Ajouté

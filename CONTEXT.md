@@ -1,8 +1,8 @@
 # CONTEXT — État de reprise AdminIA
 
-> **Dernière mise à jour** : 24 décembre 2026
+> **Dernière mise à jour** : 27 décembre 2026
 > **Dépôt cible** : `https://github.com/gecarlamarie-cmyk/AdminIA` (public maintenu — risque accepté `D1`)
-> **Prochaine action attendue** : **L2.1 est reporté sur décision du propriétaire** en raison des FK `approval_requests` absentes ; attendre une nouvelle instruction explicite (`L1` validé le 24/12/2026 ; test réel Keyring `R3` reporté à la création du `.deb`).
+> **Prochaine action attendue** : validation explicite de **`L2.0`** (`ADR-012` / `H-07`, `ADR-013` / `H-02`, arbitrage FK `source_approval_id` et [docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md](./docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md)) avant tout démarrage de **`L2.1`**.
 
 ---
 
@@ -20,7 +20,7 @@
 | `L1.7` | **Recette exécutée** | Recette initiale (`ACCEPTABLE AVEC RÉSERVES`, `R1`–`R5`). |
 | `L1.8` | **Validé** | Audit contradictoire (Étape 0), arbitrages `D1`–`D10` (Étape 1), corrections autorisées (Étape 2) : migration `002` (`app_settings`, `audit_events`), sauvegarde pré-migration *fail-closed*, `O_NOFOLLOW`/`fchmod` *fail-closed* sur `process_lock.py`, nettoyage résidus gabarit (`R4`), CI GitHub Actions lecture seule (`R5.a`), `tsconfig.json` `strict: true`, protocole manuel `R3`, alignement documentaire et rapport `docs/rapports/RECETTE_L1.8.md`. Validation finale de `L1` enregistrée le 24/12/2026 (`R3` reporté au `.deb`). |
 | `L1.8.1` | **Validé localement — CI distante en attente** | Correction de deux échecs CI : ajout de `backend/tests/__init__.py` (`ModuleNotFoundError: No module named 'tests'`) et retrait de `ADMINIA_ENVIRONMENT: test` global dans `.github/workflows/ci.yml` (`test_default_settings_are_strictly_loopback`). CI distante non vérifiable localement (`.git` absent). |
-| `L2.0` | **Documenté — L2.1 reporté** | Audit L1, ADR-012 (`asyncio` natif + SQLite), ADR-013 (in-app SQLite + canal Linux D-Bus optionnel) et architecture L2 ; L2.1 reporté sur décision du propriétaire en raison des FK `approval_requests` absentes. |
+| `L2.0` | **Livré — en attente de validation** | Cadrage technique `L2` sans code ni migration : audit `backend/app/`, propositions `ADR-012` (`H-07` : `asyncio` natif + SQLite) et `ADR-013` (`H-02` : in-app SQLite + `notify-send` optionnel sans shell), conception temporelle/worker/idempotence, report des récurrences (`docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md`). |
 
 **Tests locaux vérifiés à ce jour (`L1.8.1` — 24/12/2026)** :
 - Backend (commande CI exacte depuis `backend/`) : **`83 passed, 1 warning in 6.07s`** — couverture globale **88 %** (`1800` instructions, `212` manquantes, `9.25s`).
@@ -37,7 +37,7 @@
 3. **Synchronisation Git** : à effectuer depuis un dépôt `.git` local ou le panneau GitHub AI Studio (`.git` absent de `/app/applet`), puis vérifier la première exécution de `.github/workflows/ci.yml`.
 
 ### Lots suivants (déverrouillés — en attente d'instruction explicite)
-- **`L2` (`J2`)** : L2.0 est documenté (ADR-012/013 et `docs/11_ARCHITECTURE_L2.md`). **L2.1 est reporté sur décision du propriétaire** en raison des FK `approval_requests` absentes ; les tâches, rappels et notifications (`T-04`, `T-06`–`T-10`) ne sont pas démarrés.
+- **`L2` (`J2`)** : arbitrage `H-07` (`asyncio` vs `APScheduler`) et `H-02` (canal notification OS), puis tâches, moteur interne de rappels indépendant de l'IA et notifications locales (`T-04`, `T-06`–`T-10`).
 - **`L3` (`J3`)** : gestion documentaire locale sécurisée et recherche plein texte SQLite FTS5 (`T-18`, `T-19`). Confirmation `H-05`.
 - **`L4` (`J4`)** : `LLMProviderConnector` (**OpenRouter** en 1re intégration), contrôle SSRF `base_url` (`T-13`/`T-24` étendu), budgets, `sanitizer.py` anti-prompt injection, `ToolRegistry`, orchestrateur à machine d'états, validation humaine (`approval_requests`, `payload_sha256`), conversations/historique (`T-11`–`T-17`, `T-23`, `T-26`).
 - **`L5` (`J5`)** : OAuth 2.0 Desktop + PKCE, connecteurs **Gmail** et **Google Calendar** strictement en lecture seule (`T-20`–`T-22`).
@@ -53,8 +53,8 @@
 - **ÉLEVÉE — Dépôt Git local absent** : `/app/applet` ne contient pas `.git` ; aucun commit/push possible localement.
 - **FAIBLE** : `metadata.json` conserve `majorCapabilities: ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]` (champ plateforme AI Studio non utilisé par AdminIA), `src/App.tsx` minimal avant `L6`, aucun test frontend, `ruff`/`mypy`/`bandit`/`pip-audit` absents, warning amont `StarletteDeprecationWarning` (`httpx2`).
 - **Hypothèses tranchées** : `H-01`, `H-03`, `H-04` (SQLite standard + `0o700`/`0o600`, LUKS recommandé), `H-06`, `H-08`.
-- **Hypothèses encore ouvertes** : `H-05`, `H-09`. `H-02` et `H-07` sont arbitrées en L2.0 (ADR-013/012).
-- **DÉCISION L2.1 REPORTÉ** : `tasks.source_approval_id` et `reminders.source_approval_id` référencent `approval_requests`, absente après L1 ; toute insertion échouerait avec ces FK. Le propriétaire a choisi de reporter L2.1 plutôt que d'introduire une divergence (voir `docs/11_ARCHITECTURE_L2.md` §8.1).
+- **Hypothèses proposées en `L2.0` (validation attendue)** : `H-02` (`ADR-013`), `H-07` (`ADR-012`).
+- **Hypothèses encore ouvertes** : `H-05`, `H-09`.
 
 ---
 
