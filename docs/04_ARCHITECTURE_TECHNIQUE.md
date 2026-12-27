@@ -3,7 +3,7 @@
 > **Statut du document** : Architecture cible figée (`J0`) — socle `L1` corrigé en `L1.8` (en attente de validation finale de `L1`)
 > **Version** : 1.3.0
 > **Date** : 24 décembre 2026
-> **État du développement** : Socle `L1` implémenté dans `backend/` (`L1.1`–`L1.8`) ; aucun module métier (`L2`–`L6`) démarré
+> **État du développement** : Socle `L1` implémenté dans `backend/` (`L1.1`–`L1.8`) ; L2.0 est documentaire uniquement, aucun module métier implémenté
 
 ---
 
@@ -21,11 +21,11 @@
 - **Moteur de rappels interne indépendant de l'IA** (cf. [ADR-008](./adr/ADR-008-moteur-rappels-independant-ia.md)) — **aucune implémentation de rappels dans `L1`**.
 - **Gestion documentaire locale** (cf. [ADR-009](./adr/ADR-009-gestion-documentaire-locale.md)).
 
-### 1.2 Options techniques encore ouvertes (non figées)
-- **Bibliothèque de notifications OS (`H-02`)** : inchangée (abstraction permettant `plyer` / `desktop-notifier` / API natives OS avec repli garanti vers le centre in-app).
+### 1.2 Options techniques et arbitrages
+- **Notifications OS (`H-02`, architecture validée en L2.0)** : notification in-app SQLite de référence et adaptateur Linux D-Bus freedesktop optionnel avec repli non destructeur (cf. [ADR-013](./adr/ADR-013-notifications-in-app-canal-linux-optionnel.md)).
 - **Chiffrement au repos (`H-04`, validée en `L1.8`)** : **SQLite standard protégé par permissions OS strictes (`0o700`/`0o600`)** retenu pour le MVP (secrets isolés dans Keyring Linux ; chiffrement complet du disque LUKS recommandé au niveau OS Linux).
 - **OCR pour PDF scannés (`H-05`)** : inchangée (non requis au MVP vs OCR local optionnel).
-- **Ordonnanceur interne de rappels (`H-07`)** : **comparaison `asyncio` / `APScheduler` à conduire avant décision définitive à la conception de `L2`**. Aucune implémentation de rappels dans `L1`.
+- **Ordonnanceur interne de rappels (`H-07`, validé en L2.0)** : **`asyncio` natif + worker unique + échéances persistées dans SQLite** ; APScheduler écarté pour L2 (cf. [ADR-012](./adr/ADR-012-ordonnanceur-rappels-asyncio-sqlite.md)).
 - **Packaging local final (`H-09`)** : inchangée (script de lancement Python/uv vs binaire desktop / Tauri en phase ultérieure).
 
 ---
@@ -182,16 +182,16 @@ Bénéfices directs :
 
 ## 7. Moteur de rappels et notifications locales
 
-> **Statut `L1` / `L2`** : aucune implémentation de rappels dans `L1`. Le choix définitif entre une boucle `asyncio` dédiée persistée en SQLite et `APScheduler` (`H-07`) sera acté lors de la conception de `L2` sur la base d'une comparaison documentée (dépendances, persistance, reprise sur arrêt `missed`, testabilité et absence d'état caché).
+> **Statut L2.0** : aucune implémentation métier. H-07 est tranché par [ADR-012](./adr/ADR-012-ordonnanceur-rappels-asyncio-sqlite.md) (`asyncio` natif + worker unique + échéances SQLite) et H-02 par [ADR-013](./adr/ADR-013-notifications-in-app-canal-linux-optionnel.md) (in-app SQLite de référence, canal Linux D-Bus optionnel). La conception détaillée est dans [11 — Architecture L2](./11_ARCHITECTURE_L2.md).
 
 - **Indépendance totale vis-à-vis de l'IA** : le moteur n'importe aucun module `orchestrator/` ni `connectors/llm/`.
-- **Invariants fonctionnels retenus (quelle que soit l'option d'ordonnanceur retenue à `L2`)** :
-  1. Récupérer les rappels `scheduled` dont `trigger_at_utc <= now_utc` (par lots bornés).
-  2. Pour chaque rappel, exécuter une mise à jour atomique conditionnelle (`UPDATE reminders SET status = 'due' WHERE id = ? AND status = 'scheduled'`). Si `rowcount == 0`, passer (évite toute double exécution).
-  3. Détecter les rappels dont le retard dépasse le seuil de grâce (ex. 5 min) pour les marquer comme `missed` lors de la reprise après arrêt.
-  4. Créer la notification persistée avec `idempotency_key = f"reminder:{reminder.id}:{reminder.trigger_at_utc}"` (contrainte `UNIQUE` en SQLite).
-  5. Publier l'événement vers le flux SSE in-app et tenter la notification système OS (avec timeout court et journalisation non bloquante en cas d'échec).
-- **Fuseaux horaires et heure d'été** : calcul à l'aide de `zoneinfo` (bibliothèque standard Python) avant conversion en UTC.
+- **Invariants fonctionnels retenus pour L2** :
+  1. Récupérer les rappels `scheduled`, `due` ou `missed` à reprendre dont `trigger_at_utc <= now_utc`, par lots bornés ; les rappels futurs restent inchangés.
+  2. Réclamer chaque occurrence par une transition atomique conditionnelle (`scheduled -> due` ou `scheduled -> missed`) avec vérification de `rowcount`, puis persister notification, statut et audit dans une transaction distincte et récupérable.
+  3. Appliquer un seuil de grâce de 300 secondes au redémarrage pour distinguer `due` et `missed`, sans jamais redéclencher `cancelled` ou `acknowledged`.
+  4. Créer la notification in-app avec `idempotency_key = f"reminder:{reminder.id}:{reminder.trigger_at_utc}"` (contrainte `UNIQUE` en SQLite), avant toute tentative OS.
+  5. Publier ensuite vers le flux SSE in-app et tenter le canal OS optionnel avec timeout court ; un échec OS ne supprime jamais la notification in-app. Au redémarrage, la livraison OS des rappels de rattrapage est coalescée pour éviter une rafale.
+- **Fuseaux horaires et heure d'été** : UTC canonique persisté, conversion avec `zoneinfo` (bibliothèque standard Python), refus des heures locales ambiguës ou inexistantes ; les détails sont dans [11 — Architecture L2](./11_ARCHITECTURE_L2.md).
 
 ---
 

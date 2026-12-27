@@ -16,4 +16,4 @@ Implémenter le **moteur interne de rappels** (`reminder_worker.py`) comme un so
 
 ## Conséquences
 - **Positives** : fiabilité déterministe, fonctionnement hors ligne et sans clé IA, reprise maîtrisée des rappels manqués (`missed`) sans doublons.
-- **Contraintes** : **aucune implémentation de rappels n'est incluse dans `L1`**. La comparaison **`asyncio` / `APScheduler` (`H-07`)** est reportée à la conception de `L2` avant décision définitive. La bibliothèque de notification OS (`H-02`) reste également ouverte et inchangée.
+- **Contraintes** : **aucune implémentation de rappels n'est incluse dans `L1`**. La comparaison **`asyncio` / `APScheduler` (`H-07`)** est tranchée par [ADR-012](./ADR-012-ordonnanceur-rappels-asyncio-sqlite.md) et le canal de notification (`H-02`) par [ADR-013](./ADR-013-notifications-in-app-canal-linux-optionnel.md). Ces décisions documentaires de L2.0 ne correspondent à aucune implémentation.

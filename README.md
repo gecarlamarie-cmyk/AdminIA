@@ -34,7 +34,7 @@
 | Autonomie | Autonomie strictement supervisée par l'utilisateur |
 | Documents | Gestion documentaire locale intégrée |
 | IA | Architecture multi-fournisseurs, **OpenRouter** comme 1re intégration prévue (`H-06`, hors `L1`) |
-| Rappels | Moteur indépendant de l'IA ; comparaison `asyncio` / `APScheduler` reportée à `L2` (`H-07`) |
+| Rappels | Moteur indépendant de l'IA ; `asyncio` natif + échéances SQLite retenus en L2.0 (`H-07`, ADR-012) |
 | Développement futur | GitHub Copilot Agent (lot `L1` uniquement après validation explicite de `J0`) |
 
 ---

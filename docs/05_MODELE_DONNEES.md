@@ -5,6 +5,8 @@
 > **Date** : 24 décembre 2026
 > **État du développement** : Migrations techniques `001_init_schema_migrations` et `002_init_settings_and_audit` (`app_settings`, `audit_events`) implémentées en `L1` ; tables métier (`L2`–`L5`) non démarrées
 
+> **Note L2.0 (24 décembre 2026)** : les FK `tasks.source_approval_id` et `reminders.source_approval_id` vers `approval_requests` ne peuvent pas être installées avant l'existence de cette table (prévue en L4). Voir `docs/11_ARCHITECTURE_L2.md` §8.1 : **L2.1 est reporté sur décision du propriétaire**. Aucune migration n'a été créée.
+
 ---
 
 ## 1. Conventions générales
