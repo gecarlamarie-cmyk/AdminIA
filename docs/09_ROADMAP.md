@@ -1,9 +1,9 @@
 # 09 — Roadmap de développement
 
-> **Statut du document** : Gel d'architecture `J0` validé — `L1` accepté avec réserves (`L1.8.1`), `L2.0`–`L2.6.1` livrés (`L2 ACCEPTÉE AVEC RÉSERVES` — `101/101` pytest locaux verts, `88 %` ; CI distante GitHub en attente)
-> **Version** : 2.1.0
+> **Statut du document** : Gel d'architecture `J0` validé — `L1` accepté avec réserves (`L1.8.1`), `L2.0`–`L2.6.2` clôturés (**`L2 — VALIDÉE AVEC RÉSERVES`**, `R5 — LEVÉE` sur commit `e0b39ae0c857a84c0c281cdc544df670564d9ff3`)
+> **Version** : 2.2.0
 > **Date** : 29 décembre 2026
-> **État du développement** : **`L1.1`–`L1.8` VALIDÉS (`L1` accepté avec réserves), `L2.0`–`L2.6` VALIDÉS, `L2.6.1` LIVRÉ (`101/101` pytest verts, `88 %` ; `R5` CI distante en attente) — `L3` NON DÉMARRÉ**
+> **État du développement** : **`L1.1`–`L1.8.1` VALIDÉS (`L1` accepté avec réserves), `L2.0`–`L2.6.2` TERMINÉS (`L2 — VALIDÉE AVEC RÉSERVES`, `R5 — LEVÉE`, CI Run `#5` / `52575904237`) — `L3 — NON DÉMARRÉE`**
 
 ---
 
@@ -41,7 +41,7 @@
   11. Tests **`T-01`, `T-02`, `T-03`, `T-24` et `T-25`**.
 - **Exclusions strictes de `L1`** : aucune tâche, aucun rappel, aucune comparaison/implémentation `asyncio`/`APScheduler`, aucun document, aucune intégration OpenRouter/IA, aucun connecteur Google, aucune vue métier React.
 - **Critère de sortie** : tests `T-01`, `T-02`, `T-03`, `T-24`, `T-25` verts et validation explicite avant `L2`.
-- **État à l'issue de `L1.8.1` (24/12/2026)** : points 1–11 implémentés, migration `002` (`app_settings`, `audit_events`) ajoutée, sauvegarde pré-migration *fail-closed* active, résidus template nettoyés, CI minimale `.github/workflows/ci.yml` stabilisée (`backend/tests/__init__.py` + retrait `ADMINIA_ENVIRONMENT: test` global). Tests locaux : `83/83` pytest verts (couverture `88 %`), `tsc --noEmit` strict et `vite build` verts. Réserves maintenues dans `docs/rapports/RECETTE_L1.8.md` : `R1` (dépôt public accepté temporairement), `R2` (levée), `R3` (test réel Keyring desktop reporté au `.deb`), `R4` (levée), `R5` (non résolue : synchronisation Git et CI distante à vérifier sur GitHub).
+- **État à l'issue de `L1.8.1` (24/12/2026)** : points 1–11 implémentés, migration `002` (`app_settings`, `audit_events`) ajoutée, sauvegarde pré-migration *fail-closed* active, résidus template nettoyés, CI minimale `.github/workflows/ci.yml` stabilisée (`backend/tests/__init__.py` + retrait `ADMINIA_ENVIRONMENT: test` global). Tests locaux : `83/83` pytest verts (couverture `88 %`), `tsc --noEmit` strict et `vite build` verts. Réserves maintenues dans `docs/rapports/RECETTE_L1.8.md` : `R1` (dépôt public accepté temporairement), `R2` (levée), `R3` (test réel Keyring desktop reporté au `.deb`), `R4` (levée), `R5` (non résolue à l'issue de `L1.8.1` ; **levée ultérieurement en `L2.6.2`**).
 
 ### L2 (J2) — Services déterministes : Tâches, Rappels et Notifications locales
 - **Prérequis préalable** : validation explicite de `L1` (faite avec réserves) + **validation de `L2.0`** (`ADR-012` / `H-07`, `ADR-013` / `H-02`, arbitrage FK `source_approval_id` — **faite le 27/12/2026**).
@@ -51,7 +51,8 @@
 - **État `L2.3` (27/12/2026)** : **Validé** (moteur interne de rappels ponctuels `asyncio` natif, `clock.py`, `reminder_service.py`, `reminder_worker.py`, câblage `lifespan` et `backend/tests/test_reminders.py`).
 - **État `L2.4` (27/12/2026)** : **Validé** (service de notifications in-app, adaptateur Linux optionnel `notify-send` sans shell, permissions `NOTIFICATION_READ`/`NOTIFICATION_WRITE`, câblage `lifespan` et `backend/tests/test_notifications.py`).
 - **État `L2.5` (27/12/2026)** : **Validé** (22 routes API locales `/api/v1/{tasks,reminders,notifications}`, `api/errors.py`, câblage `lifespan`, marqueurs `pytest` `--strict-markers` et `backend/tests/test_api_l2.py`).
-- **État `L2.6` / `L2.6.1` (29/12/2026)** : **Livré — `L2 ACCEPTÉE AVEC RÉSERVES`**. `backend/.venv` reconstruit, 3 échecs détectés et corrigés (`task_service.py` : `completed_at` sur réouverture et validation des `null` avant transaction ; `test_notifications.py` : assertion `\r`/`\r\n` → `\n`), puis **`101 passed, 0 failed, 0 skipped, 4 warnings in 10.15s`** (couverture **`88 %`**). `bun`/`npm` `lint` + `build` PASS (`583 ms`). Réserve `L2-R1` **levée** ; `.git`/CI distante GitHub (`R5`) et test bureau Linux `notify-send` (`L2-R2`) à confirmer avant `L2 VALIDÉE` et `L3`. Rapport : [`docs/rapports/RECETTE_L2.md`](./rapports/RECETTE_L2.md).
+- **État `L2.6` / `L2.6.1` (29/12/2026)** : **Validé**. `backend/.venv` reconstruit, 3 échecs détectés et corrigés (`task_service.py` : `completed_at` sur réouverture et validation des `null` avant transaction ; `test_notifications.py` : assertion `\r`/`\r\n` → `\n`), puis **`101 passed, 0 failed, 0 skipped, 4 warnings in 10.15s`** (couverture **`88 %`**). `bun`/`npm` `lint` + `build` PASS (`583 ms`). Réserve `L2-R1` **levée**.
+- **État `L2.6.2` (29/12/2026)** : **Terminé — `L2 — VALIDÉE AVEC RÉSERVES`**. **`R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`** (branche `main`, https://github.com/gecarlamarie-cmyk/AdminIA/commit/e0b39ae0c857a84c0c281cdc544df670564d9ff3, workflow `CI`, Run `#5`, Run ID `52575904237`, `success`, https://github.com/gecarlamarie-cmyk/AdminIA/actions/runs/52575904237) : Backend `101 passed / 0 failed / 0 skipped / 4 warnings`, Frontend `bun run lint` & `bun run build` PASS. Réserves ouvertes conservées : `L2-R2` (`notify-send` Linux réel), `R1` (`D1`, dépôt public), `R3` (`D5`, Keyring Linux au `.deb`), FK `source_approval_id` (reportée à `L4`). `L3 — NON DÉMARRÉE`. Rapport : [`docs/rapports/RECETTE_L2.md`](./rapports/RECETTE_L2.md).
 - **Objectif** : disposer d'un outil personnel utile **même sans IA et sans Internet**.
 - **Contenu** : CRUD tâches (`L2.2`), moteur interne de rappels ponctuels indépendant de l'IA (`L2.3`), reprise sur arrêt (`missed`), `snooze`/`acknowledge`, fuseaux horaires IANA/UTC, service de notifications idempotentes (in-app + adaptateur OS selon `H-02`, `L2.4`), routes API (`L2.5`), recette (`L2.6`).
 - **Critère de sortie** : tests `T-04`, `T-06`, `T-07`, `T-08`, `T-09`, `T-10` verts.

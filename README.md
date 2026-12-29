@@ -1,7 +1,7 @@
 # AdminIA
 
-> **Statut actuel : Lot `L1` validé avec réserves (`L1.1` à `L1.8.1`) — Validation locale réussie, CI distante GitHub Actions en attente (`R5`) ; test réel Keyring Linux (`R3`) reporté au `.deb`.**
-> Socle technique local Python/FastAPI opérationnel sur `127.0.0.1` (`83/83` tests `pytest` verts en local, couverture `88 %`, `tsc --noEmit` strict et `vite build` verts sans warning). Aucune fonctionnalité métier, aucune intégration IA/OpenRouter et aucune connexion Google n'est démarrée. Voir [docs/rapports/RECETTE_L1.8.md](./docs/rapports/RECETTE_L1.8.md), [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md).
+> **Statut actuel : `L2 — VALIDÉE AVEC RÉSERVES` (`L2.0` à `L2.6.2`) — `R5 — LEVÉE` (CI GitHub Actions Run `#5`, Run ID `52575904237`, commit [`e0b39ae0c857a84c0c281cdc544df670564d9ff3`](https://github.com/gecarlamarie-cmyk/AdminIA/commit/e0b39ae0c857a84c0c281cdc544df670564d9ff3)) ; `L3 — NON DÉMARRÉE`.**
+> Socle `L1` et services déterministes `L2` (tâches, rappels ponctuels, notifications locales sans IA ni réseau) opérationnels sur `127.0.0.1` (`101/101` tests `pytest` verts en local à `88 %` de couverture et confirmés en CI distante `success`, `bun run lint` & `bun run build` PASS). Réserves maintenues ouvertes : `L2-R2` (`notify-send` réel), `R1` (`D1`, dépôt public), `R3` (`D5`, Keyring Linux au `.deb`), FK `source_approval_id` (`L4`). Voir [docs/rapports/RECETTE_L2.md](./docs/rapports/RECETTE_L2.md), [docs/rapports/RECETTE_L1.8.md](./docs/rapports/RECETTE_L1.8.md), [CONTEXT.md](./CONTEXT.md) et [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 

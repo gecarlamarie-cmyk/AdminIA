@@ -1,9 +1,9 @@
 # Matrice de traçabilité — AdminIA (MVP)
 
-> **Statut du document** : Figé (`J0`) — `L1` validé avec réserves (`L1.8`), `L2` acceptée avec réserves (`L2.6.1` : `101/101` pytest locaux verts, `88 %` ; CI distante `R5` en attente)
-> **Version** : 1.4.0
+> **Statut du document** : Figé (`J0`) — `L1` validé avec réserves (`L1.8.1`), **`L2 — VALIDÉE AVEC RÉSERVES`** (`L2.6.2` — `R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`)
+> **Version** : 1.5.0
 > **Date** : 29 décembre 2026
-> **État du développement** : Socle `L1` validé (`T-01`–`T-03`, `T-24`, `T-25`, `R3` reporté au `.deb`) ; lot `L2` vérifié localement (`T-04`, `T-06`–`T-10` : **PASS**, `101/101` pytest, couverture `88 %` ; CI distante `R5` et test bureau `L2-R2` en attente) ; lots `L3`–`L7` non démarrés
+> **État du développement** : Socle `L1` validé (`T-01`–`T-03`, `T-24`, `T-25`, `R3` reporté au `.deb`) ; lot `L2` validé avec réserves (`T-04`, `T-06`–`T-10` : **PASS**, `101/101` pytest locaux `88 %` en `L2.6.1`, confirmés par CI GitHub Actions Run `#5` / `52575904237` en `L2.6.2` ; `L2-R2`, `R1`, `R3` et FK `source_approval_id` ouvertes) ; **`L3 — NON DÉMARRÉE`**
 
 ---
 
@@ -53,3 +53,16 @@
 | **EX-04** | Multi-comptes Google | Index unique partiel `google_accounts(is_active) WHERE is_active = 1` | `T-21` |
 | **EX-05** | Automatisations financières | Aucun connecteur financier ; permission `finance.execute` interdite | `T-20`, `T-23` |
 | **EX-06** | Hébergement public | Bind `127.0.0.1` uniquement, CORS/Host locaux stricts | `T-24` |
+
+---
+
+## 4. Suivi de vérification `L2` et état des réserves (`L2.6.2`)
+
+| Élément | Source de preuve | Statut | Détails vérifiables |
+|---|---|---|---|
+| `L2-R1` — Suite `pytest` backend complète (`T-01`–`T-04`, `T-06`–`T-10`, `T-24`, `T-25`) | Exécution locale `L2.6.1` (29/12/2026) | **LEVÉE** | `101 passed, 0 failed, 0 skipped, 4 warnings in 10.15s`, couverture `88 %` (`backend/.venv` reconstruit). |
+| `R5` — CI distante GitHub Actions | CI distante GitHub (`L2.6.2`, non exécutée localement) | **`LEVÉE`** | **`R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`** — branche `main` (https://github.com/gecarlamarie-cmyk/AdminIA/commit/e0b39ae0c857a84c0c281cdc544df670564d9ff3), workflow `CI`, Run `#5`, Run ID `52575904237` (`success`, https://github.com/gecarlamarie-cmyk/AdminIA/actions/runs/52575904237) : Backend `101 passed / 0 failed / 0 skipped / 4 warnings`, Frontend `bun run lint` & `bun run build` PASS. |
+| `L2-R2` — Test réel Linux `notify-send` | Hors conteneur headless | **REPORTÉE** | À vérifier sur environnement Linux graphique réel avec données synthétiques. |
+| `R1` (`D1`) — Dépôt public | Décision propriétaire | **ACCEPTÉE** | Dépôt public maintenu temporairement ; à réexaminer selon la stratégie de confidentialité. |
+| `R3` (`D5`) — Test réel Keyring Linux | Hors conteneur headless | **REPORTÉE** | À exécuter lors du packaging `.deb` (`backend/README.md`). |
+| FK `source_approval_id` | Décision `L2.0` | **REPORTÉE À `L4`** | Contrainte FK vers `approval_requests(id)` à ajouter en `L4` (stratégie d'intégrité documentée). |

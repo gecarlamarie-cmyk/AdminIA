@@ -1,9 +1,9 @@
 # 01 — Cahier des charges AdminIA (MVP)
 
-> **Statut du document** : Figé (`J0`) — socle `L1` validé avec réserves ; propositions `H-02`/`H-07` formalisées en `L2.0`
-> **Version** : 1.2.0
-> **Date** : 27 décembre 2026
-> **État du développement** : Socle `L1` validé (`L1.1`–`L1.8.1`, CI distante `R5` en attente) ; cadrage `L2.0` livré (en attente de validation propriétaire avant `L2.1`)
+> **Statut du document** : Figé (`J0`) — socle `L1` validé avec réserves ; **`L2 — VALIDÉE AVEC RÉSERVES`** (`H-02`/`H-07` tranchées en `L2.0` ; `R5 — LEVÉE` en `L2.6.2`)
+> **Version** : 1.3.0
+> **Date** : 29 décembre 2026
+> **État du développement** : Socle `L1` validé (`L1.1`–`L1.8.1`) ; `L2.0`–`L2.6.2` terminés (`R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`, Run `#5` / `52575904237`) ; **`L3 — NON DÉMARRÉE`**
 
 ---
 

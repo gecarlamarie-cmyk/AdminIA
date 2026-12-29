@@ -147,4 +147,4 @@ Alignée sur `docs/02_ANALYSE_FONCTIONNELLE.md` (§4.2) et `docs/05_MODELE_DONNE
 | **Injection de commandes via `notify-send`** | Critique (mitigée) | `asyncio.create_subprocess_exec` strictement (`shell=False`), séparateur `--`, troncature longueur, timeout borné (`ADR-013`). |
 | **Déclenchement double lors de concurrence `worker`/`snooze`** | Élevée (mitigée) | `BEGIN IMMEDIATE` + `UPDATE ... WHERE status IN (...) AND trigger_at_utc = ?` + `UNIQUE(idempotency_key)` sur `notifications`. |
 | **Heure locale inexistante ou ambiguë (DST)** | Moyenne (mitigée) | `zoneinfo` + détection d'aller-retour UTC (`fold=0` documenté pour heure ambiguë ; rejet explicite pour heure inexistante). |
-| **Couverture `L1` / CI distante `R5`** | Faible | Confirmer la CI GitHub `.github/workflows/ci.yml` verte sur `main` après push de `L1.8.1`. |
+| **Couverture `L1` / CI distante `R5`** | Faible *(levée en `L2.6.2`)* | Confirmer la CI GitHub `.github/workflows/ci.yml` verte sur `main` *(clôture : `R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`, Run `#5` / `52575904237`)*. |

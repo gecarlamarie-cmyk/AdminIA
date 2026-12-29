@@ -101,7 +101,7 @@ Vérification de résidus (`grep`) :
 
 1. **`R1` (risque accepté)** : dépôt GitHub public maintenu temporairement à la demande du propriétaire (`D1`).
 2. **`R3` (reporté)** : essai réel du Keyring Linux avec démon `SecretService` ou `KWallet` reporté par décision du propriétaire à la phase finale de création du `.deb` (procédure documentée dans `backend/README.md`).
-3. **Synchronisation Git & réserve `R5` (non résolue)** : `/app/applet` ne contient pas de répertoire `.git` (aucun commit/push effectué conformément aux consignes) ; la CI `.github/workflows/ci.yml` corrigée en `L1.8.1` devra être confirmée verte sur GitHub après synchronisation manuelle.
+3. **Synchronisation Git & réserve `R5` (non résolue à l'issue de `L1.8.1`)** : `/app/applet` ne contient pas de répertoire `.git` (aucun commit/push effectué conformément aux consignes) ; la CI `.github/workflows/ci.yml` corrigée en `L1.8.1` devra être confirmée verte sur GitHub après synchronisation manuelle. *(Note de clôture `L2.6.2` du 29/12/2026 : **`R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`**, Run `#5`, Run ID `52575904237` — voir `docs/rapports/RECETTE_L2.md`.)*
 4. **Métadonnée plateforme `metadata.json`** : le champ `majorCapabilities: ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]` a été conservé car exigé par l'environnement d'hébergement AI Studio ; il n'est **pas utilisé** par AdminIA.
 5. **Avertissement amont bénin** : `StarletteDeprecationWarning` concernant `httpx` / `httpx2` dans `starlette.testclient`.
 6. **Hors périmètre `L1`** : `src/App.tsx` minimal (UI complète prévue en `L6`), aucun test frontend unitaire/E2E, `ruff`/`mypy`/`bandit`/`pip-audit` absents (aucune dépendance ajoutée).

@@ -1,10 +1,10 @@
 # Rapport de recette — AdminIA `L2` (Tâches, Rappels et Notifications locales)
 
-> **Date** : 29 décembre 2026 *(mise à jour `L2.6.1`)*
-> **Lot évalué** : `L2` (`L2.0` à `L2.6.1`) — services déterministes hors IA et hors réseau
+> **Date** : 29 décembre 2026 *(clôture documentaire `L2.6.2`)*
+> **Lot évalué** : `L2` (`L2.0` à `L2.6.2`) — services déterministes hors IA et hors réseau
 > **Dépôt cible** : `https://github.com/gecarlamarie-cmyk/AdminIA` (public maintenu — risque accepté `D1`)
-> **Commit testé / CI distante** : **non vérifiables localement** (répertoire `.git` absent de `/app/applet` ; aucun accès GitHub depuis ce conteneur)
-> **Verdict** : **`L2 ACCEPTÉE AVEC RÉSERVES`** *(suite `pytest` complète **LEVÉE** localement : **`101/101` verts, `88 %` de couverture** après 2 correctifs ciblés ; CI distante GitHub et tests bureau Linux réels restant à confirmer)*
+> **Commit validé en CI distante** : branche `main`, SHA [`e0b39ae0c857a84c0c281cdc544df670564d9ff3`](https://github.com/gecarlamarie-cmyk/AdminIA/commit/e0b39ae0c857a84c0c281cdc544df670564d9ff3) *(CI GitHub Actions Run `#5`, Run ID `52575904237` — `success` ; `.git` reste absent localement dans `/app/applet`)*
+> **Verdict** : **`L2 — VALIDÉE AVEC RÉSERVES`** *(suite `pytest` locale `L2.6.1` : `101/101`, `88 %` ; `R5 — LEVÉE` sur CI GitHub distante ; `L2-R2`, `R1`, `R3` et FK `source_approval_id` maintenues ouvertes ; `L3 — NON DÉMARRÉE`)*
 
 ---
 
@@ -19,7 +19,8 @@
 | `L2.4` | Service de notifications in-app et adaptateur Linux desktop optionnel (`permissions.py`, `connectors/notifications/{base,linux_desktop}.py`, `notification_repository.py`, `schemas/notifications.py`, `notification_service.py`), câblage `lifespan` + suite `test_notifications.py` (`T-09`, `T-10`) | **Validé** (27/12/2026) |
 | `L2.5` | 22 routes API locales (`/api/v1/tasks`, `/api/v1/reminders`, `/api/v1/notifications`), `api/errors.py`, câblage `task_service`/`reminder_service`/routers dans `main.py`, marqueurs `T04`/`T06`–`T10` dans `pyproject.toml` + suite `test_api_l2.py` | **Validé** (27/12/2026) |
 | `L2.6` | Rapport initial de recette `L2` et alignement documentaire | **Validé** (27/12/2026) |
-| `L2.6.1` | Reconstruction reproductible de `backend/.venv`, exécution réelle de la suite `pytest` complète (`101` tests), correction des 3 échecs détectés (`task_service.py`, `test_notifications.py`), vérification frontend (`bun` + `npm`) et mise à jour du rapport | **Livré — en attente de CI distante et validation finale avant `L3`** |
+| `L2.6.1` | Reconstruction reproductible de `backend/.venv`, exécution réelle de la suite `pytest` complète (`101` tests), correction des 3 échecs détectés (`task_service.py`, `test_notifications.py`), vérification frontend (`bun` + `npm`) et mise à jour du rapport | **Validé** (29/12/2026) |
+| `L2.6.2` | Clôture documentaire de `L2`, enregistrement des preuves vérifiées de CI GitHub Actions distante (Run `#5`, Run ID `52575904237`) et levée de la réserve `R5` *(aucun code ni test modifié)* | **Terminé** (29/12/2026) |
 
 ---
 
@@ -95,9 +96,25 @@ env -C backend -u ADMINIA_ENVIRONMENT .venv/bin/pytest tests -v --strict-markers
 | `app/backup/manager.py` | 321 | 71 | **78 %** |
 | **TOTAL** | **3551** | **416** | **88 %** |
 
-### 3.4 Frontend (aligné sur le job CI `frontend`)
+### 3.4 Frontend (vérification locale `L2.6.1`, alignée sur le job CI `frontend`)
 - `bun run lint && bun run build` : **PASS** (`tsc --noEmit` strict OK, `vite build` en `606 ms`).
 - `npm run lint && npm run build` : **PASS** (`tsc --noEmit` strict OK, `vite build` en `583 ms`, bundle `index-7Qm5qwg1.js` `425.81 kB` / gzip `129.40 kB`).
+
+### 3.5 Validation CI GitHub Actions distante (`L2.6.2` — preuves externes vérifiées)
+
+> **Distinction explicite** : les résultats ci-dessous proviennent de la **CI GitHub Actions distante** (vérifiés sur GitHub sur le commit poussé) et **non** d'une exécution locale effectuée par Copilot dans `/app/applet`.
+
+- **Branche** : `main`
+- **Commit validé** : [`e0b39ae0c857a84c0c281cdc544df670564d9ff3`](https://github.com/gecarlamarie-cmyk/AdminIA/commit/e0b39ae0c857a84c0c281cdc544df670564d9ff3)
+- **Message de commit** : `fix(backend): resolve pytest L2-R1 reserves and apply target fixes`
+- **Date du commit** : `29 décembre 2026`
+- **Workflow GitHub Actions** : `CI` — Run **`#5`** — Run ID : **`52575904237`** — Résultat : **`success`**
+- **URL du run** : https://github.com/gecarlamarie-cmyk/AdminIA/actions/runs/52575904237
+
+| Job CI distant | Résultat | Détails vérifiés |
+|---|---|---|
+| `Backend FastAPI (pytest)` | **SUCCESS** | `101 passed`, `0` échec, `0` test ignoré, `4 warnings` *(avertissements non bloquants — voir §3.2)* |
+| `Frontend React/Vite (typecheck & build)` | **SUCCESS** | `bun run lint` : **PASS** ; `bun run build` : **PASS** |
 
 ---
 
@@ -109,14 +126,16 @@ env -C backend -u ADMINIA_ENVIRONMENT .venv/bin/pytest tests -v --strict-markers
 | `L2-R2` — Test bureau Linux `notify-send` réel | Conteneur sans D-Bus / `notify-send` | **REPORTÉE** | À vérifier sur une session bureau Linux cible avec données synthétiques. |
 | `R1` (`D1`) — Dépôt GitHub public | Risque accepté | **ACCEPTÉE** | Passage en privé prévu ultérieurement par le propriétaire. |
 | `R3` (`D5`) — Test réel Keyring Linux | Reporté | **REPORTÉE** | À exécuter lors du packaging `.deb` (`backend/README.md`). |
-| `R5` — Synchronisation Git & CI distante | `.git` absent de `/app/applet` | **NON RÉSOLUE** | Pousser les livrables (incluant les 2 correctifs `L2.6.1`) puis vérifier le workflow `.github/workflows/ci.yml` vert sur GitHub avant de prononcer `L2 VALIDÉE`. |
-| FK `source_approval_id` | Décision `L2.0` | **REPORTÉE À `L4`** | Ajout lors de la création de `approval_requests` en `L4`. |
+| `R5` — CI distante GitHub Actions | Workflow `CI` Run `#5` | **`LEVÉE`** | **`R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`** — Workflow `CI`, Run `#5`, Run ID `52575904237` (`success`, https://github.com/gecarlamarie-cmyk/AdminIA/actions/runs/52575904237) : Backend `101 passed / 0 failed / 0 skipped / 4 warnings`, Frontend `bun run lint` & `bun run build` PASS. *(Note d'environnement : `.git` reste absent localement dans `/app/applet`.)* |
+| FK `source_approval_id` | Décision `L2.0` | **REPORTÉE À `L4`** | Ajout de la contrainte FK vers `approval_requests(id)` lors de la création de cette table en `L4` (stratégie d'intégrité à documenter et migrer proprement avec sauvegarde pré-migration). |
 
 ---
 
-## 5. Verdict et conditions de clôture définitive
+## 5. Verdict et clôture `L2`
 
-**Verdict : `L2 ACCEPTÉE AVEC RÉSERVES`** *(la validation définitive `L2 VALIDÉE` exige la CI distante GitHub Actions verte sur le commit final, non accessible depuis ce conteneur sans `.git`).*
+- **`L2.6.2 — TERMINÉ`** *(clôture exclusivement documentaire)*
+- **`L2 — VALIDÉE AVEC RÉSERVES`** *(suite backend `101/101` verte en local `L2.6.1` à `88 %` de couverture **et** confirmée en CI GitHub Actions distante `Run #5` / `52575904237` sur `e0b39ae0c857a84c0c281cdc544df670564d9ff3` ; réserves ouvertes conservées explicitement : `L2-R2`, `R1`, `R3`, FK `source_approval_id` reportée à `L4`)*
+- **`L3 — NON DÉMARRÉE`**
 
-- Aucun développement `L3`, aucune nouvelle fonctionnalité, aucune modification de migration ni aucun commit/push effectués.
-- **Étapes restantes pour `L2 VALIDÉE`** : synchroniser/pousser ce code sur `main` avec autorisation explicite, confirmer la CI GitHub Actions verte (`backend` `101/101` + `frontend` `lint`/`build`), puis valider `L2` avant d'ouvrir `L3` (avec confirmation de `H-05`).
+- Aucun développement `L3`, aucune nouvelle fonctionnalité, aucune modification de code, de tests, de dépendances, de migration ou de workflow CI, et aucun commit/push effectués en `L2.6.2`.
+- **Prochaine étape conditionnelle** : attente de validation explicite du propriétaire avant tout démarrage de `L3` (avec confirmation préalable de `H-05`).

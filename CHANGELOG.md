@@ -6,8 +6,15 @@ Toutes les évolutions notables du projet sont consignées ici par ordre chronol
 
 ## [Non publié] — 2026-12-29
 
+### Modifié
+- **`L2.6.2` — Clôture documentaire de `L2` et levée de la réserve `R5`** *(verdict : **`L2 — VALIDÉE AVEC RÉSERVES`**, **`L3 — NON DÉMARRÉE`** ; clôture exclusivement documentaire — aucun code, test, migration, dépendance ou workflow CI modifié)* :
+  - **`R5 — LEVÉE : CI GitHub validée sur le commit e0b39ae0c857a84c0c281cdc544df670564d9ff3`** (branche `main`, message `fix(backend): resolve pytest L2-R1 reserves and apply target fixes`, 29 décembre 2026, https://github.com/gecarlamarie-cmyk/AdminIA/commit/e0b39ae0c857a84c0c281cdc544df670564d9ff3).
+  - Preuves **CI GitHub Actions distante** *(non exécutées localement)* : Workflow `CI`, Run `#5`, Run ID `52575904237`, `success` (https://github.com/gecarlamarie-cmyk/AdminIA/actions/runs/52575904237) — Backend `Backend FastAPI (pytest)` : `SUCCESS` (`101 passed`, `0` échec, `0` ignoré, `4 warnings`) ; Frontend `Frontend React/Vite (typecheck & build)` : `SUCCESS` (`bun run lint` PASS, `bun run build` PASS).
+  - Réserves conservées ouvertes : `L2-R2` (`notify-send` Linux réel), `R1` (`D1`, dépôt public), `R3` (`D5`, Keyring Linux au `.deb`), FK `source_approval_id` (reportée à `L4`).
+  - Mise à jour de `docs/rapports/RECETTE_L2.md`, `docs/09_ROADMAP.md`, `docs/MATRICE_TRACABILITE.md`, `CONTEXT.md`, `CHANGELOG.md`, `README.md`, `docs/01_CAHIER_DES_CHARGES.md` et notes de clôture sur `docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md` / `docs/rapports/RECETTE_L1.8.md`.
+
 ### Corrigé
-- **`L2.6.1` — Levée de la réserve `pytest` `L2-R1` et correctifs ciblés** *(verdict : `L2 ACCEPTÉE AVEC RÉSERVES` — CI distante `R5` en attente)* :
+- **`L2.6.1` — Levée de la réserve `pytest` `L2-R1` et correctifs ciblés** *(verdict historique : `L2 ACCEPTÉE AVEC RÉSERVES` — CI distante `R5` levée ultérieurement en `L2.6.2`)* :
   - **`backend/app/services/task_service.py`** : effacement de `completed_at` lors de toute réouverture vers un statut autre que `done`/`archived` (correction `done -> archived -> todo`) et validation des `null` explicites (`title`, `priority`, `tags`) avant l'ouverture de transaction SQLite (évite `TaskNotFoundError` au lieu de `TaskValidationError`).
   - **`backend/tests/test_notifications.py`** : alignement de l'assertion `sanitize_os_text("a\x00b\rc\nd", max_length=10)` sur `"ab\nc\nd"` (normalisation intentionnelle `\r` → `\n`) et ajout d'un cas `\r\n`.
   - **Vérifications réelles (`backend/.venv` reconstruit)** : **`101 passed, 0 failed, 0 skipped, 4 warnings in 10.15s`**, couverture **`88 %`** (`3551` instructions, `416` manquantes), `bun`/`npm` `lint` + `build` PASS (`583 ms`). Mise à jour de `docs/rapports/RECETTE_L2.md`, `docs/09_ROADMAP.md`, `docs/MATRICE_TRACABILITE.md`, `CONTEXT.md`.
@@ -55,7 +62,7 @@ Toutes les évolutions notables du projet sont consignées ici par ordre chronol
   - Ajout de `docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md` (audit du code réel, politique temporelle/DST, cycle de vie worker, idempotence transactionnelle, report FK `source_approval_id` à `L4`).
 
 ### Corrigé
-- **`L1.8.1` — Stabilisation CI GitHub Actions** *(validé localement ; CI distante `R5` en attente)* :
+- **`L1.8.1` — Stabilisation CI GitHub Actions** *(validé localement ; CI distante `R5` en attente à cette date — levée ultérieurement en `L2.6.2`)* :
   - Création de `backend/tests/__init__.py` (correction `ModuleNotFoundError: No module named 'tests'`).
   - Retrait de `ADMINIA_ENVIRONMENT: test` global dans `.github/workflows/ci.yml` (correction `test_default_settings_are_strictly_loopback`).
 
