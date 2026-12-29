@@ -11,6 +11,10 @@ import uvicorn
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.notifications import router as notifications_router
+from app.api.reminders import router as reminders_router
+from app.api.tasks import router as tasks_router
+from app.connectors.notifications.linux_desktop import LinuxDesktopNotificationAdapter
 from app.core.config import ALLOWED_LOOPBACK_HOST, Settings, load_settings
 from app.core.logging import configure_logging, get_logger, shutdown_logging
 from app.core.paths import ensure_dirs, resolve_paths
@@ -26,6 +30,10 @@ from app.security.http_security import (
     StrictCORSMiddleware,
 )
 from app.security.linux_keyring import LinuxKeyringSecretStore
+from app.services.notification_service import NotificationService
+from app.services.reminder_service import ReminderService
+from app.services.reminder_worker import ReminderWorker
+from app.services.task_service import TaskService
 
 logger = get_logger("startup")
 
@@ -54,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lock = ProcessLock(paths.lock_file)
         lock.acquire()
         db_manager = DatabaseManager(paths.database_file)
+        reminder_worker: ReminderWorker | None = None
         try:
             db_manager.initialize()
             with db_manager.connection() as conn:
@@ -63,15 +72,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
             enforce_private_permissions(paths)
 
+            permission_policy = PermissionPolicy()
+            task_service = TaskService(
+                db_manager,
+                permission_policy=permission_policy,
+            )
+            reminder_service = ReminderService(
+                db_manager,
+                permission_policy=permission_policy,
+            )
+            notification_service = NotificationService(
+                db_manager,
+                os_adapter=LinuxDesktopNotificationAdapter(),
+                permission_policy=permission_policy,
+            )
+            reminder_worker = ReminderWorker(
+                db_path=paths.database_file,
+                on_notifications_committed=notification_service.dispatch_os_delivery,
+            )
+            await reminder_worker.start()
+
             application.state.settings = resolved_settings
             application.state.paths = paths
             application.state.process_lock = lock
             application.state.db_manager = db_manager
             application.state.schema_version = migration_result.current_version
-            application.state.permission_policy = PermissionPolicy()
+            application.state.permission_policy = permission_policy
             application.state.secret_store = LinuxKeyringSecretStore(
                 service_name=resolved_settings.app_name
             )
+            application.state.task_service = task_service
+            application.state.reminder_service = reminder_service
+            application.state.notification_service = notification_service
+            application.state.reminder_worker = reminder_worker
             application.state.started_at = time.monotonic()
             logger.info(
                 "AdminIA backend démarré.",
@@ -87,6 +120,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             yield
         finally:
+            if reminder_worker is not None:
+                await reminder_worker.stop()
             db_manager.close()
             lock.release()
             logger.info(
@@ -124,6 +159,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.add_middleware(LocalOnlyMiddleware)
 
     application.include_router(health_router)
+    application.include_router(tasks_router)
+    application.include_router(reminders_router)
+    application.include_router(notifications_router)
     return application
 
 

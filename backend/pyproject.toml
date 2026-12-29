@@ -40,6 +40,12 @@ markers = [
     "T01: Migrations et intégrité SQLite WAL/foreign_keys (docs/08_STRATEGIE_DE_TESTS.md)",
     "T02: Sauvegarde à chaud sqlite3.backup, SHA-256 et restauration (docs/08_STRATEGIE_DE_TESTS.md)",
     "T03: Verrouillage de processus unique (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T04: Cycle de vie CRUD, filtres et machine d'états des tâches (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T06: Création, fuseaux IANA/UTC/DST et cycle de vie des rappels (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T07: Reprise après arrêt et détection due/missed sans rafale (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T08: Snooze, acquittement idempotent et annulation des rappels (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T09: Notifications in-app idempotentes, lecture et permissions (docs/08_STRATEGIE_DE_TESTS.md)",
+    "T10: Adaptateur OS Linux desktop non bloquant et sans shell (docs/08_STRATEGIE_DE_TESTS.md)",
     "T24: Sécurité réseau locale 127.0.0.1, Host et CORS (docs/08_STRATEGIE_DE_TESTS.md)",
     "T25: Journalisation JSON redactée et Keyring Linux fail-closed (docs/08_STRATEGIE_DE_TESTS.md)",
 ]

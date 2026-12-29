@@ -66,8 +66,13 @@ def test_health_endpoint_via_lifespan_and_asgi_client(test_settings: Settings) -
         assert application.state.schema_version == "003_init_tasks_reminders_notifications"
         assert application.state.paths.database_file.is_file()
         assert application.state.db_manager.open_connection_count == 0
+        assert application.state.task_service is not None
+        assert application.state.reminder_service is not None
+        assert application.state.notification_service is not None
+        assert application.state.reminder_worker.is_running
 
-    # Après fermeture du lifespan, le verrou est libéré et aucune connexion SQLite ne reste ouverte.
+    # Après fermeture du lifespan, le worker est arrêté, le verrou est libéré et aucune connexion SQLite ne reste ouverte.
+    assert not application.state.reminder_worker.is_running
     assert not application.state.process_lock.is_held
     assert application.state.db_manager.open_connection_count == 0
 

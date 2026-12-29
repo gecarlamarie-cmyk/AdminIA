@@ -20,6 +20,9 @@ class PermissionAction(str, Enum):
     REMINDER_WRITE_MANUAL = "reminder.write_manual"
     REMINDER_CREATE_FROM_AI = "reminder.create_from_ai"
 
+    NOTIFICATION_READ = "notification.read"
+    NOTIFICATION_WRITE = "notification.write"
+
     DOCUMENT_READ = "document.read"
     DOCUMENT_IMPORT_MANUAL = "document.import_manual"
     DOCUMENT_TAG_FROM_AI = "document.tag_from_ai"
@@ -79,6 +82,8 @@ def _build_default_rules() -> Mapping[str, PermissionRule]:
         PermissionRule(PermissionAction.REMINDER_READ, True, False, "Lecture locale des rappels"),
         PermissionRule(PermissionAction.REMINDER_WRITE_MANUAL, True, False, "Modification manuelle de rappel"),
         PermissionRule(PermissionAction.REMINDER_CREATE_FROM_AI, True, True, "Création de rappel proposé par IA"),
+        PermissionRule(PermissionAction.NOTIFICATION_READ, True, False, "Lecture locale des notifications"),
+        PermissionRule(PermissionAction.NOTIFICATION_WRITE, True, False, "Acquittement local des notifications"),
         PermissionRule(PermissionAction.DOCUMENT_READ, True, False, "Lecture locale des documents"),
         PermissionRule(PermissionAction.DOCUMENT_IMPORT_MANUAL, True, False, "Import manuel de document"),
         PermissionRule(PermissionAction.DOCUMENT_TAG_FROM_AI, True, True, "Étiquetage document proposé par IA"),

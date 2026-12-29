@@ -1,9 +1,9 @@
 # Matrice de traçabilité — AdminIA (MVP)
 
-> **Statut du document** : Figé (`J0`) — couverture du socle `L1` auditée et corrigée en `L1.8` (en attente de validation finale de `L1`)
-> **Version** : 1.2.0
-> **Date** : 24 décembre 2026
-> **État du développement** : Socle `L1` implémenté (`L1.1`–`L1.8` ; `T-01`, `T-02`, `T-03`, `T-24` périmètre `L1`, `T-25` : **PASS** ; `R3` desktop Keyring en attente) ; lots métier `L2`–`L7` non démarrés
+> **Statut du document** : Figé (`J0`) — `L1` validé avec réserves (`L1.8`), `L2` acceptée avec réserves (`L2.6.1` : `101/101` pytest locaux verts, `88 %` ; CI distante `R5` en attente)
+> **Version** : 1.4.0
+> **Date** : 29 décembre 2026
+> **État du développement** : Socle `L1` validé (`T-01`–`T-03`, `T-24`, `T-25`, `R3` reporté au `.deb`) ; lot `L2` vérifié localement (`T-04`, `T-06`–`T-10` : **PASS**, `101/101` pytest, couverture `88 %` ; CI distante `R5` et test bureau `L2-R2` en attente) ; lots `L3`–`L7` non démarrés
 
 ---
 
@@ -15,7 +15,7 @@
 | **EF-02** | Orchestrateur central | `orchestrator/engine.py`, `router.py`, `tool_registry.py` | `missions`, `mission_steps`, `tool_executions`, `audit_events` | `core/permissions.py` (allowlist dynamique) | `T-12`, `T-14`, `T-23` | J4 |
 | **EF-03** | Gestion des tâches | `services/task_service.py`, `api/tasks.py` | `tasks`, `entity_links`, `audit_events` | `task.read`, `task.write_manual` (ou `task.create_from_ai` via validation) | `T-04`, `T-15` | J2 |
 | **EF-04** | Moteur interne de rappels (indépendant IA) | `services/reminder_service.py`, `reminder_worker.py` | `reminders`, `notifications`, `audit_events` | `reminder.read`, `reminder.write_manual` (ou `reminder.create_from_ai` via validation) | `T-06`, `T-07`, `T-08`, `T-09` | J2 |
-| **EF-05** | Notifications locales | `services/notification_service.py`, `connectors/notifications/` | `notifications` | Aucune permission externe (interne + OS optionnel) | `T-09`, `T-10` | J2 |
+| **EF-05** | Notifications locales | `services/notification_service.py`, `connectors/notifications/` | `notifications` | `notification.read`, `notification.write` (interne + OS optionnel sans shell) | `T-09`, `T-10` | J2 |
 | **EF-06** | Agent Gmail en lecture seule | `orchestrator/agents/gmail_agent.py`, `connectors/gmail_connector.py`, `google_oauth.py` | `google_accounts`, `SecretStore`, `tool_executions` | `gmail.read` (scope `gmail.readonly` strict) | `T-20`, `T-21`, `T-22`, `T-23` | J5 |
 | **EF-07** | Agent Google Calendar en lecture seule | `orchestrator/agents/calendar_agent.py`, `connectors/calendar_connector.py`, `google_oauth.py` | `google_accounts`, `SecretStore`, `tool_executions` | `calendar.read` (scope `calendar.readonly` strict) | `T-20`, `T-21`, `T-22`, `T-23` | J5 |
 | **EF-08** | Organisation quotidienne (Briefing) | `services/briefing_service.py`, `orchestrator/agents/briefing_agent.py` | `daily_briefings`, `tasks`, `reminders`, `documents` | `task.read`, `reminder.read`, `document.read` (+ `gmail.read`, `calendar.read` si liés) | `T-05` | J6 |

@@ -1,8 +1,8 @@
 # CONTEXT — État de reprise AdminIA
 
-> **Dernière mise à jour** : 27 décembre 2026
+> **Dernière mise à jour** : 29 décembre 2026
 > **Dépôt cible** : `https://github.com/gecarlamarie-cmyk/AdminIA` (public maintenu — risque accepté `D1`)
-> **Prochaine action attendue** : validation explicite de **`L2.0`** (`ADR-012` / `H-07`, `ADR-013` / `H-02`, arbitrage FK `source_approval_id` et [docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md](./docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md)) avant tout démarrage de **`L2.1`**.
+> **Prochaine action attendue** : pousser les livrables `L2` (avec les 2 correctifs `L2.6.1`), confirmer la CI GitHub Actions verte (`R5` — `.git` absent localement), puis valider définitivement **`L2`** avant tout démarrage de **`L3`**.
 
 ---
 
@@ -20,12 +20,22 @@
 | `L1.7` | **Recette exécutée** | Recette initiale (`ACCEPTABLE AVEC RÉSERVES`, `R1`–`R5`). |
 | `L1.8` | **Validé** | Audit contradictoire (Étape 0), arbitrages `D1`–`D10` (Étape 1), corrections autorisées (Étape 2) : migration `002` (`app_settings`, `audit_events`), sauvegarde pré-migration *fail-closed*, `O_NOFOLLOW`/`fchmod` *fail-closed* sur `process_lock.py`, nettoyage résidus gabarit (`R4`), CI GitHub Actions lecture seule (`R5.a`), `tsconfig.json` `strict: true`, protocole manuel `R3`, alignement documentaire et rapport `docs/rapports/RECETTE_L1.8.md`. Validation finale de `L1` enregistrée le 24/12/2026 (`R3` reporté au `.deb`). |
 | `L1.8.1` | **Validé localement — CI distante en attente** | Correction de deux échecs CI : ajout de `backend/tests/__init__.py` (`ModuleNotFoundError: No module named 'tests'`) et retrait de `ADMINIA_ENVIRONMENT: test` global dans `.github/workflows/ci.yml` (`test_default_settings_are_strictly_loopback`). CI distante non vérifiable localement (`.git` absent). |
-| `L2.0` | **Livré — en attente de validation** | Cadrage technique `L2` sans code ni migration : audit `backend/app/`, propositions `ADR-012` (`H-07` : `asyncio` natif + SQLite) et `ADR-013` (`H-02` : in-app SQLite + `notify-send` optionnel sans shell), conception temporelle/worker/idempotence, report des récurrences (`docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md`). |
+| `L2.0` | **Validé** | Cadrage technique `L2` sans code ni migration : audit `backend/app/`, `ADR-012` (`H-07` : `asyncio` natif + SQLite), `ADR-013` (`H-02` : in-app SQLite + `notify-send` optionnel sans shell), report FK `source_approval_id` à `L4`, conception temporelle/worker/idempotence, report des récurrences (`docs/11_ARCHITECTURE_L2_TACHES_RAPPELS.md`). |
+| `L2.1` | **Validé** | Migration `003_init_tasks_reminders_notifications.sql` (`tasks`, `reminders`, `notifications`, index `idx_tasks_status_due`, `idx_reminders_due`, `idx_notifications_unread`), réutilisation d'`audit_events` (`002`), `001`/`002` intactes, suite `backend/tests/test_schema_l2.py`. Validé par le propriétaire le 27/12/2026. |
+| `L2.2` | **Validé** | Service de tâches déterministe (`time_utils.py`, `audit_repository.py`, `task_repository.py`, `schemas/tasks.py`, `task_service.py`) avec `PermissionPolicy` *fail-closed*, machine d'états explicite, audit append-only sans fuite de contenu et tests `backend/tests/test_tasks.py` (`T-04`). Validé par le propriétaire le 27/12/2026. |
+| `L2.3` | **Validé** | Moteur interne de rappels ponctuels (`clock.py` IANA/UTC/DST, `reminder_repository.py`, `schemas/reminders.py`, `reminder_service.py`, `reminder_worker.py` `asyncio` natif sans `APScheduler`), intégration `lifespan` dans `main.py` et tests `backend/tests/test_reminders.py` (`T-06`, `T-07`, `T-08`). Validé par le propriétaire le 27/12/2026. |
+| `L2.4` | **Validé** | Service de notifications locales et adaptateur Linux optionnel (`ADR-013` / `H-02`) : permissions `NOTIFICATION_READ`/`NOTIFICATION_WRITE`, `connectors/notifications/{base,linux_desktop}.py`, `notification_repository.py`, `schemas/notifications.py`, `notification_service.py`, câblage `lifespan` dans `main.py` et tests `backend/tests/test_notifications.py` (`T-09`, `T-10`). Validé par le propriétaire le 27/12/2026. |
+| `L2.5` | **Validé** | Routes API locales `/api/v1/tasks`, `/api/v1/reminders`, `/api/v1/notifications` (`22` routes), helper `api/errors.py`, anti-escalade `human_approved=False`, câblage `lifespan` dans `main.py`, marqueurs `T04`/`T06`–`T10` dans `backend/pyproject.toml`, et tests `backend/tests/test_api_l2.py`. Validé par le propriétaire le 27/12/2026. |
+| `L2.6` | **Validé** | Recette finale initiale (`docs/rapports/RECETTE_L2.md`). |
+| `L2.6.1` | **Livré — `L2 ACCEPTÉE AVEC RÉSERVES`** | Reconstruction de `backend/.venv`, exécution réelle de `pytest` (`101` tests), correction de 3 échecs (`task_service.py` : `completed_at` sur réouverture et validation `null` avant transaction ; `test_notifications.py` : assertion `\r`/`\r\n` → `\n`), rejeu complet **`101 passed, 0 failed, 0 skipped, 4 warnings` (`88 %`)** et `bun`/`npm` `lint` + `build` PASS. |
 
-**Tests locaux vérifiés à ce jour (`L1.8.1` — 24/12/2026)** :
-- Backend (commande CI exacte depuis `backend/`) : **`83 passed, 1 warning in 6.07s`** — couverture globale **88 %** (`1800` instructions, `212` manquantes, `9.25s`).
-- Frontend : **`npm run lint` (`tsc --noEmit`, `strict: true`) PASS**, **`npm run build` (`vite build`) PASS** en `896 ms` (zéro avertissement `__dirname`), `bun install --frozen-lockfile --dry-run` **PASS** (`7.00 ms`).
-- CI GitHub Actions distante : **en attente de synchronisation et de vérification** (`.git` absent de `/app/applet`).
+**Tests vérifiés à ce jour** :
+- `L2.6.1` (29/12/2026 — `backend/.venv` reconstruit avec Python `3.11.2`, `pytest 8.4.2`, `pytest-cov 6.3.0`) :
+  - `env -C backend -u ADMINIA_ENVIRONMENT .venv/bin/pytest tests -v --strict-markers --cov=app --cov-report=term-missing -p no:cacheprovider` : **`101 passed, 0 failed, 0 skipped, 4 warnings in 10.15s`** — couverture globale **`88 %`** (`3551` instructions, `416` manquantes).
+  - Marqueurs individuels tous verts : `T01` (9/9), `T02` (5/5), `T03` (7/7), `T04` (5/5), `T06` (3/3), `T07` (1/1), `T08` (1/1), `T09` (2/2), `T10` (2/2), `T24` (3/3), `T25` (14/14).
+  - Avertissements (4) : 1 `StarletteDeprecationWarning` (`httpx`/`httpx2`) + 3 `StarletteDeprecationWarning` (`HTTP_422_UNPROCESSABLE_ENTITY` dans `test_api_l2.py::test_reminders_api_lifecycle_dst_and_errors`).
+- Frontend (`L2.6.1`, 29/12/2026) : **`bun run lint && bun run build` PASS** (`606 ms`), **`npm run lint && npm run build` PASS** (`583 ms`).
+- CI GitHub Actions distante (`R5`) : **en attente de synchronisation et de vérification** (`.git` absent de `/app/applet`).
 
 ---
 
@@ -52,8 +62,7 @@
 - **REPORTÉE (`R3` / `D5`)** : Keyring Linux non testable en environnement headless (refus *fail-closed* réel vérifié : `SecretStoreUnavailableError`) ; test réel desktop reporté à la phase finale lors de la création du `.deb`.
 - **ÉLEVÉE — Dépôt Git local absent** : `/app/applet` ne contient pas `.git` ; aucun commit/push possible localement.
 - **FAIBLE** : `metadata.json` conserve `majorCapabilities: ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]` (champ plateforme AI Studio non utilisé par AdminIA), `src/App.tsx` minimal avant `L6`, aucun test frontend, `ruff`/`mypy`/`bandit`/`pip-audit` absents, warning amont `StarletteDeprecationWarning` (`httpx2`).
-- **Hypothèses tranchées** : `H-01`, `H-03`, `H-04` (SQLite standard + `0o700`/`0o600`, LUKS recommandé), `H-06`, `H-08`.
-- **Hypothèses proposées en `L2.0` (validation attendue)** : `H-02` (`ADR-013`), `H-07` (`ADR-012`).
+- **Hypothèses tranchées** : `H-01`, `H-02` (`ADR-013`, validée en `L2.0`), `H-03`, `H-04` (SQLite standard + `0o700`/`0o600`, LUKS recommandé), `H-06`, `H-07` (`ADR-012`, validée en `L2.0`), `H-08`.
 - **Hypothèses encore ouvertes** : `H-05`, `H-09`.
 
 ---
